@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* ── DESIGN TOKENS ──
+   Mirrors the :root palette from the design reference. Tailwind v4 turns each
+   --color-* entry into utilities (bg-*, text-*, border-*), so e.g. --color-text2
+   becomes `text-text2`, --color-rose-dim becomes `bg-rose-dim`, etc. */
+@theme {
+  --color-bg: #f4f2fb;
+  --color-bg2: #ffffff;
+  --color-bg3: #eeebf8;
+  --color-bg4: #e4e0f4;
+  --color-bg5: #d8d2ee;
+
+  --color-rose: #b94e77;
+  --color-rose-dim: rgba(185, 78, 119, 0.1);
+  --color-rose-line: rgba(185, 78, 119, 0.25);
+
+  --color-violet: #5b4fb5;
+  --color-violet-dim: rgba(91, 79, 181, 0.1);
+
+  --color-cobalt: #2c3fad;
+  --color-cobalt-dim: rgba(44, 63, 173, 0.1);
+
+  --color-indigo: #4a3d9e;
+  --color-indigo-dim: rgba(74, 61, 158, 0.1);
+  --color-navy: #1e1a45;
+
+  --color-green: #2a8a5e;
+  --color-green-dim: rgba(42, 138, 94, 0.1);
+  --color-green-border: rgba(42, 138, 94, 0.3);
+
+  --color-amber: #b48232;
+  --color-amber-dim: rgba(180, 130, 50, 0.1);
+
+  --color-violet-border: rgba(91, 79, 181, 0.3);
+
+  --color-text: #1a1730;
+  --color-text2: #5a5480;
+  --color-text3: #9a96be;
+
+  --color-border: rgba(91, 79, 181, 0.18);
+  --color-border2: rgba(91, 79, 181, 0.1);
+  --color-border3: rgba(91, 79, 181, 0.05);
+
+  /* fonts wired up by next/font in the root layout */
+  --font-serif: var(--font-playfair), serif;
+  --font-sans: var(--font-lato), sans-serif;
+
+  --shadow-card: 0 2px 16px rgba(91, 79, 181, 0.1);
+
+  --animate-fade-up: fadeUp 0.5s ease both;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-bg);
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Staggered page-entry animation, matching the reference's per-section delays. */
+.anim-fade-up {
+  animation: var(--animate-fade-up);
+}
+.anim-d1 {
+  animation: fadeUp 0.5s ease 0.08s both;
+}
+.anim-d2 {
+  animation: fadeUp 0.5s ease 0.16s both;
+}
+.anim-d3 {
+  animation: fadeUp 0.5s ease 0.22s both;
+}
+.anim-d4 {
+  animation: fadeUp 0.5s ease 0.28s both;
+}
+.anim-d5 {
+  animation: fadeUp 0.5s ease 0.34s both;
+}

@@ -1,0 +1,86 @@
+# Firebase setup
+
+LangSpace uses **Firebase Auth** (session cookies) and **Cloud Firestore**.
+All data access happens on the server via the Admin SDK; the uid is always
+derived from the verified session cookie, never the request body.
+
+## 1. Create the project
+
+1. Go to <https://console.firebase.google.com> → **Add project**.
+2. Once created, open **Build → Authentication → Get started** and enable the
+   **Email/Password** sign-in provider.
+3. Open **Build → Firestore Database → Create database** (Production mode).
+
+## 2. Get credentials
+
+**Web API key** (for server-side password verification):
+- Project settings (gear icon) → **General** → copy the **Web API Key**.
+
+**Admin service account** (for the Admin SDK + session cookies):
+- Project settings → **Service accounts** → **Generate new private key**.
+- A JSON file downloads. You'll copy three fields from it below.
+
+## 3. Configure env vars
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in `.env.local`:
+
+| Variable | Where it comes from |
+|---|---|
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Project settings → General → Web API Key |
+| `FIREBASE_PROJECT_ID` | service-account JSON → `project_id` |
+| `FIREBASE_CLIENT_EMAIL` | service-account JSON → `client_email` |
+| `FIREBASE_PRIVATE_KEY` | service-account JSON → `private_key` (keep the `\n`, wrap in quotes) |
+
+`.env.local` is gitignored. Without these vars the app still runs but shows
+demo/fallback data and auth is disabled.
+
+## 4. Deploy security rules + indexes
+
+Install the Firebase CLI and deploy the rules and composite indexes in
+[firebase/](firebase/):
+
+```bash
+npm i -g firebase-tools
+firebase login
+firebase use <your-project-id>
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+The composite indexes back these queries:
+- `vocab_words` by `userId` + `createdAt`
+- `planner_activities` by `userId` + `weekStart` + `createdAt`
+- `tasks_completed` by `userId` + `completedAt`
+- `study_days` by `userId` + `day`
+
+(If you skip the CLI, Firestore will print a one-click "create index" link in
+the server logs the first time each query runs.)
+
+## 5. Run
+
+```bash
+npm install
+npm run dev
+```
+
+Sign up at `/signup` — a `profiles` doc and a zeroed `learning_stats` doc are
+created automatically for the new user.
+
+## Data model
+
+| Collection | Doc id | Fields |
+|---|---|---|
+| `profiles` | `<uid>` | `name`, `level`, `createdAt` |
+| `learning_stats` | `<uid>` | `totalTasks`, `totalMinutes`, `weeklyGoalMinutes`, `currentStreak`, `updatedAt` |
+| `vocab_words` | auto | `userId`, `word`, `pos`, `definition`, `status`, `level`, `createdAt` |
+| `planner_activities` | auto | `userId`, `section`, `dayOfWeek`, `weekStart`, `createdAt` |
+| `planner_targets` | `<uid>_<section>` | `userId`, `section`, `target` |
+| `planner_weeks` | `<uid>_<weekStart>` | `userId`, `weekStart`, `notes`, `updatedAt` |
+| `tasks_completed` | auto | `userId`, `section`, `minutes`, `completedAt` |
+| `study_days` | auto | `userId`, `day`, `minutes`, `createdAt` |
+
+`completed` state is **never stored** — it's derived from `tasks_completed`
+(append-only ledger) at read time, same as before.

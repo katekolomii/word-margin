@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangSpace — Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --bg:        #f4f2fb;
+  --bg2:       #ffffff;
+  --bg3:       #eeebf8;
+  --bg4:       #e4e0f4;
+  --bg5:       #d8d2ee;
+  --rose:      #b94e77;
+  --rose-dim:  rgba(185,78,119,.1);
+  --rose-line: rgba(185,78,119,.25);
+  --violet:    #5b4fb5;
+  --violet-dim:rgba(91,79,181,.1);
+  --cobalt:    #2c3fad;
+  --cobalt-dim:rgba(44,63,173,.1);
+  --indigo:    #4a3d9e;
+  --navy:      #1e1a45;
+  --text:      #1a1730;
+  --text2:     #5a5480;
+  --text3:     #9a96be;
+  --border:    rgba(91,79,181,.18);
+  --border2:   rgba(91,79,181,.1);
+  --border3:   rgba(91,79,181,.05);
+}
+
+html{scroll-behavior:smooth;}
+
+body{
+  background:var(--bg);
+  font-family:'Lato',sans-serif;
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+
+
+/* ── LAYOUT ── */
+.page{position:relative;z-index:1;display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;min-height:100vh;}
+
+/* ── SIDEBAR NAV ── */
+.sidebar{
+  grid-row:1/-1;
+  background:var(--bg2);
+  border-right:.5px solid var(--border2);
+  padding:32px 0;
+  display:flex;
+  flex-direction:column;
+  position:sticky;
+  top:0;
+  height:100vh;
+}
+
+.logo{
+  padding:0 24px 28px;
+  border-bottom:.5px solid var(--border2);
+  margin-bottom:24px;
+}
+
+.logo-word{
+  font-family:'Playfair Display',serif;
+  font-size:22px;
+  color:var(--text);
+  letter-spacing:-.01em;
+}
+
+.logo-sub{
+  font-size:11px;
+  color:var(--text3);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  margin-top:2px;
+}
+
+.nav-section{padding:0 14px;margin-bottom:24px;}
+
+.nav-label{
+  font-size:9px;
+  color:var(--text3);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  padding:0 10px;
+  margin-bottom:6px;
+}
+
+.nav-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 12px;
+  border-radius:10px;
+  font-size:13px;
+  color:var(--text2);
+  cursor:pointer;
+  text-decoration:none;
+  transition:background .15s,color .15s;
+  position:relative;
+}
+
+.nav-item:hover{background:var(--bg4);color:var(--text);}
+
+.nav-item.active{
+  background:var(--violet-dim);
+  color:var(--text);
+}
+
+.nav-item.active::before{
+  content:'';
+  position:absolute;
+  left:0;top:20%;bottom:20%;
+  width:2.5px;
+  background:var(--rose);
+  border-radius:0 2px 2px 0;
+}
+
+.nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:.7;}
+.nav-item.active svg{opacity:1;}
+
+.nav-badge{
+  margin-left:auto;
+  font-size:10px;
+  background:var(--rose-dim);
+  color:var(--rose);
+  border:0.5px solid var(--rose-line);
+  border-radius:20px;
+  padding:1px 7px;
+}
+
+.sidebar-bottom{
+  margin-top:auto;
+  padding:0 14px;
+}
+
+.user-chip{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:12px;
+  background:var(--bg3);
+  border:.5px solid var(--border2);
+}
+
+.avatar{
+  width:32px;height:32px;
+  border-radius:50%;
+  background:var(--violet);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:var(--text);
+  flex-shrink:0;
+}
+
+.user-name{font-size:13px;color:var(--text);font-weight:400;}
+.user-level{font-size:10px;color:var(--text3);}
+
+/* ── MAIN ── */
+.main{padding:40px 48px;max-width:900px;}
+
+/* ── TOP GREETING ── */
+.greeting-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px;}
+
+.greeting-eyebrow{
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:5px;
+}
+
+.greeting-name{
+  font-family:'Playfair Display',serif;
+  font-size:38px;
+  font-weight:400;
+  color:var(--text);
+  line-height:1.15;
+}
+
+.greeting-name em{color:var(--rose);font-style:italic;}
+
+.streak-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--rose-dim);
+  border:.5px solid var(--rose-line);
+  border-radius:20px;
+  padding:6px 14px;
+  font-size:12px;
+  color:var(--rose);
+}
+
+/* ── STAT CARDS ── */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:32px;}
+
+.stat-card{
+  background:var(--bg2);
+  border:.5px solid var(--border);
+  box-shadow:0 2px 16px rgba(91,79,181,.1);
+  border-radius:16px;
+  padding:18px 20px;
+  position:relative;
+  overflow:hidden;
+}
+
+.stat-card.accent{background:var(--cobalt);border-color:rgba(58,82,196,.5);}
+.stat-card.accent .stat-label{color:rgba(255,255,255,.5);}
+.stat-card.accent .stat-val{color:#fff;}
+.stat-card.accent .stat-icon{color:rgba(255,255,255,.3);}
+
+.stat-icon{
+  position:absolute;
+  top:14px;right:16px;
+  opacity:.35;
+}
+
+.stat-icon svg{width:22px;height:22px;}
+
+.stat-label{
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:6px;
+}
+
+.stat-val{
+  font-size:36px;
+  font-weight:300;
+  color:var(--text);
+  line-height:1;
+  font-family:'Playfair Display',serif;
+}
+
+.stat-sub{
+  font-size:11px;
+  color:var(--rose);
+  margin-top:5px;
+}
+
+/* ── WEEKLY CHART ── */
+.week-card{
+  background:var(--bg2);
+  border:.5px solid var(--border);
+  box-shadow:0 2px 16px rgba(91,79,181,.1);
+  border-radius:16px;
+  padding:24px 28px;
+  margin-bottom:32px;
+}
+
+.week-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:20px;
+}
+
+.week-title{
+  font-family:'Playfair Display',serif;
+  font-size:18px;
+  font-weight:400;
+  color:var(--text);
+}
+
+.week-range{font-size:11px;color:var(--text3);font-weight:400;}
+
+.bars-wrap{
+  display:flex;
+  align-items:flex-end;
+  gap:10px;
+  height:90px;
+  margin-bottom:14px;
+}
+
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;}
+
+.bar{
+  width:100%;
+  border-radius:5px 5px 0 0;
+  transition:opacity .15s;
+  min-height:4px;
+}
+
+.bar:hover{opacity:.75;}
+
+.bar.violet{background:var(--violet);}
+.bar.cobalt{background:var(--cobalt);}
+.bar.rose{background:var(--rose);}
+.bar.dim{background:var(--bg4);}
+
+.bar-day{font-size:10px;color:var(--text3);}
+
+.progress-section{border-top:.5px solid var(--border2);padding-top:14px;}
+
+.progress-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.progress-label{font-size:11px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;}
+.progress-pct{font-size:13px;color:var(--text2);}
+
+.progress-track{
+  width:100%;height:6px;
+  background:var(--bg4);
+  border-radius:3px;
+  overflow:hidden;
+}
+
+.progress-fill{
+  height:100%;
+  border-radius:3px;
+  background:linear-gradient(90deg,var(--violet),var(--rose));
+  width:64%;
+}
+
+/* ── CTA GRID ── */
+.cta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:32px;}
+
+.cta-card{
+  background:var(--bg2);
+  border:.5px solid var(--border);
+  box-shadow:0 2px 16px rgba(91,79,181,.1);
+  border-radius:16px;
+  padding:22px 24px;
+  cursor:pointer;
+  text-decoration:none;
+  display:flex;align-items:center;gap:16px;
+  transition:background .18s,border-color .18s;
+}
+
+.cta-card:hover{
+  background:var(--bg3);
+  border-color:rgba(123,110,200,.4);
+}
+
+.cta-icon{
+  width:44px;height:44px;
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+
+.cta-icon.violet{background:var(--violet-dim);}
+.cta-icon.rose{background:var(--rose-dim);}
+.cta-icon svg{width:22px;height:22px;}
+
+.cta-title{font-size:16px;color:var(--text);font-weight:400;margin-bottom:2px;}
+.cta-desc{font-size:12px;color:var(--text3);}
+
+/* ── QUICK SECTIONS ── */
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:36px;}
+
+.quick-card{
+  background:var(--bg2);
+  border:.5px solid var(--border2);
+  border-radius:14px;
+  padding:16px;
+  cursor:pointer;
+  text-decoration:none;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+
+.quick-card:hover{
+  background:var(--bg3);
+  border-color:var(--border);
+  transform:translateY(-2px);
+}
+
+.quick-icon{
+  width:36px;height:36px;
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:10px;
+}
+
+.quick-icon svg{width:18px;height:18px;}
+
+.q-violet{background:var(--violet-dim);}
+.q-cobalt{background:var(--cobalt-dim);}
+.q-rose{background:var(--rose-dim);}
+.q-indigo{background:rgba(74,61,158,.2);}
+
+.quick-name{font-size:13px;color:var(--text);margin-bottom:2px;}
+.quick-sub{font-size:10px;color:var(--text3);}
+
+/* ── VOCAB ROW ── */
+.vocab-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:14px;
+}
+
+.section-title{
+  font-family:'Playfair Display',serif;
+  font-size:20px;
+  font-weight:400;
+  color:var(--text);
+}
+
+.see-all{
+  font-size:12px;color:var(--violet);
+  text-decoration:none;
+  border:.5px solid var(--border);
+  font-weight:500;
+  border-radius:20px;
+  padding:4px 12px;
+  transition:background .15s;
+}
+
+.see-all:hover{background:var(--violet-dim);}
+
+.filter-row{display:flex;gap:7px;margin-bottom:14px;}
+
+.f-btn{
+  font-size:11px;padding:4px 12px;
+  border-radius:20px;
+  border:.5px solid var(--border2);
+  background:transparent;
+  color:var(--text2);
+  cursor:pointer;
+  transition:all .15s;
+  font-family:'Lato',sans-serif;
+}
+
+.f-btn.on{
+  background:var(--violet-dim);
+  color:var(--violet);
+  border-color:rgba(91,79,181,.4);
+}
+
+.f-btn:hover:not(.on){background:var(--bg3);}
+
+.vocab-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+
+.vocab-card{
+  background:var(--bg2);
+  border:.5px solid var(--border2);
+  border-radius:13px;
+  padding:14px;
+  cursor:pointer;
+  position:relative;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+
+.vocab-card:hover{
+  background:var(--bg3);
+  border-color:var(--border);
+  transform:translateY(-2px);
+}
+
+.vocab-card.mastered{border-color:rgba(123,110,200,.35);}
+
+.vc-badge{
+  font-size:9px;
+  border-radius:6px;
+  padding:2px 6px;
+  margin-bottom:7px;
+  display:inline-block;
+}
+
+.vc-badge.mastered{background:var(--violet-dim);color:var(--violet);}
+.vc-badge.new{background:var(--rose-dim);color:var(--rose);}
+.vc-badge.review{background:var(--cobalt-dim);color:var(--cobalt);}
+
+.vc-word{font-size:15px;font-weight:400;color:var(--text);font-family:'Playfair Display',serif;margin-bottom:1px;}
+.vc-pos{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+.vc-def{font-size:11px;color:var(--text2);line-height:1.5;}
+
+.flashcard-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:18px;
+  background:var(--violet-dim);
+  border:.5px solid rgba(123,110,200,.45);
+  color:#c4bef0;
+  font-size:13px;
+  font-family:'Lato',sans-serif;
+  padding:11px 24px;
+  border-radius:10px;
+  cursor:pointer;
+  width:100%;
+  transition:background .15s;
+}
+
+.flashcard-btn:hover{background:rgba(123,110,200,.28);}
+.flashcard-btn svg{width:16px;height:16px;}
+
+/* ── BOTTOM NAV (tubelight) ── */
+.bottom-nav{
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:4px;
+  background:var(--bg2);
+  border:.5px solid var(--border);
+  box-shadow:0 2px 16px rgba(91,79,181,.1);
+  border-radius:22px;
+  padding:8px 12px;
+  z-index:100;
+}
+
+.bn-item{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 14px;
+  border-radius:14px;
+  font-size:12px;
+  color:var(--text3);
+  cursor:pointer;
+  text-decoration:none;
+  transition:color .15s,background .15s;
+  position:relative;
+}
+
+.bn-item:hover{color:var(--text2);}
+
+.bn-item.active{color:var(--navy);background:var(--bg4);}
+
+.bn-item.active::after{
+  content:'';
+  position:absolute;
+  bottom:-9px;
+  left:50%;
+  transform:translateX(-50%);
+  width:22px;height:2px;
+  background:var(--rose);
+  border-radius:2px 2px 0 0;
+  box-shadow:0 0 8px 1px rgba(212,120,154,.4);
+}
+
+.bn-item svg{width:18px;height:18px;}
+
+/* ── PAGE ENTRY ANIMATION ── */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(16px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.greeting-row{animation:fadeUp .5s ease both;}
+.stat-row{animation:fadeUp .5s ease .08s both;}
+.week-card{animation:fadeUp .5s ease .16s both;}
+.cta-grid{animation:fadeUp .5s ease .22s both;}
+.quick-grid{animation:fadeUp .5s ease .28s both;}
+.vocab-section{animation:fadeUp .5s ease .34s both;}
+
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-word">LangSpace</div>
+      <div class="logo-sub">English · B2</div>
+    </div>
+
+    <nav class="nav-section">
+      <div class="nav-label">main</div>
+
+      <a href="#" class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Home
+      </a>
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+        Reading
+      </a>
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+        Listening
+      </a>
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Writing
+      </a>
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        Speaking
+      </a>
+    </nav>
+
+    <nav class="nav-section">
+      <div class="nav-label">practice</div>
+
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Vocabulary
+        <span class="nav-badge">42</span>
+      </a>
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Planner
+      </a>
+      <a href="#" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        Review
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="avatar">K</div>
+        <div>
+          <div class="user-name">Katia</div>
+          <div class="user-level">B2 · 14-day streak</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- GREETING -->
+    <div class="greeting-row">
+      <div>
+        <div class="greeting-eyebrow">Wednesday, June 3</div>
+        <div class="greeting-name">Hi, <em>Katia!</em></div>
+      </div>
+      <div class="streak-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        14-day streak
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stat-row">
+      <div class="stat-card accent">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+        </div>
+        <div class="stat-label">Completed</div>
+        <div class="stat-val">15</div>
+        <div class="stat-sub" style="color:rgba(255,255,255,.5);">Total tasks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="stat-label">Time invested</div>
+        <div class="stat-val">29</div>
+        <div class="stat-sub">Total hours of learning</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <div class="stat-label">Words saved</div>
+        <div class="stat-val">42</div>
+        <div class="stat-sub">↑ 8 this week</div>
+      </div>
+    </div>
+
+    <!-- WEEKLY CHART -->
+    <div class="week-card">
+      <div class="week-header">
+        <div class="week-title">This Week</div>
+        <div class="week-range">May 27 – Jun 3</div>
+      </div>
+      <div class="bars-wrap">
+        <div class="bar-col"><div class="bar violet" style="height:52px"></div><div class="bar-day">Mon</div></div>
+        <div class="bar-col"><div class="bar cobalt" style="height:78px"></div><div class="bar-day">Tue</div></div>
+        <div class="bar-col"><div class="bar dim" style="height:24px"></div><div class="bar-day">Wed</div></div>
+        <div class="bar-col"><div class="bar rose" style="height:62px"></div><div class="bar-day">Thu</div></div>
+        <div class="bar-col"><div class="bar violet" style="height:68px"></div><div class="bar-day">Fri</div></div>
+        <div class="bar-col"><div class="bar cobalt" style="height:82px"></div><div class="bar-day">Sat</div></div>
+        <div class="bar-col"><div class="bar dim" style="height:14px"></div><div class="bar-day">Sun</div></div>
+      </div>
+      <div class="progress-section">
+        <div class="progress-row">
+          <div class="progress-label">Weekly plan % complete</div>
+          <div class="progress-pct">64%</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAN & REVIEW CTAs -->
+    <div class="cta-grid">
+      <a href="#" class="cta-card">
+        <div class="cta-icon violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div>
+          <div class="cta-title">Plan</div>
+          <div class="cta-desc">Set up your weekly learning schedule</div>
+        </div>
+      </a>
+      <a href="#" class="cta-card">
+        <div class="cta-icon rose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--rose)" stroke-width="1.6"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        </div>
+        <div>
+          <div class="cta-title">Review</div>
+          <div class="cta-desc">Flashcard practice from saved words</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- SKILLS QUICK NAV -->
+    <div class="quick-grid">
+      <a href="#" class="quick-card">
+        <div class="quick-icon q-violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="1.6"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+        </div>
+        <div class="quick-name">Reading</div>
+        <div class="quick-sub">Paste any text</div>
+      </a>
+      <a href="#" class="quick-card">
+        <div class="quick-icon q-cobalt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="1.6"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+        </div>
+        <div class="quick-name">Listening</div>
+        <div class="quick-sub">Drop a YouTube URL</div>
+      </a>
+      <a href="#" class="quick-card">
+        <div class="quick-icon q-indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <div class="quick-name">Writing</div>
+        <div class="quick-sub">Pick a topic, start writing</div>
+      </a>
+      <a href="#" class="quick-card">
+        <div class="quick-icon q-rose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--rose)" stroke-width="1.6"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </div>
+        <div class="quick-name">Speaking</div>
+        <div class="quick-sub">Record + AI feedback</div>
+      </a>
+    </div>
+
+    <!-- VOCABULARY SECTION -->
+    <div class="vocab-section">
+      <div class="vocab-header">
+        <div class="section-title">My vocabulary</div>
+        <a href="#" class="see-all">see all 42 →</a>
+      </div>
+
+      <div class="filter-row">
+        <button class="f-btn on">all</button>
+        <button class="f-btn">new</button>
+        <button class="f-btn">reviewing</button>
+        <button class="f-btn">mastered</button>
+        <button class="f-btn">B2</button>
+      </div>
+
+      <div class="vocab-grid">
+        <div class="vocab-card mastered">
+          <div class="vc-badge mastered">mastered</div>
+          <div class="vc-word">sentinel</div>
+          <div class="vc-pos">noun</div>
+          <div class="vc-def">a guard whose job is to stand and keep watch.</div>
+        </div>
+        <div class="vocab-card">
+          <div class="vc-badge new">new</div>
+          <div class="vc-word">ephemeral</div>
+          <div class="vc-pos">adjective</div>
+          <div class="vc-def">lasting for only a short time; transitory.</div>
+        </div>
+        <div class="vocab-card">
+          <div class="vc-badge review">reviewing</div>
+          <div class="vc-word">canopy</div>
+          <div class="vc-pos">noun</div>
+          <div class="vc-def">the upper leaf layer of a forest or woodland.</div>
+        </div>
+        <div class="vocab-card mastered">
+          <div class="vc-badge mastered">mastered</div>
+          <div class="vc-word">wistful</div>
+          <div class="vc-pos">adjective</div>
+          <div class="vc-def">having a feeling of vague longing or regret.</div>
+        </div>
+        <div class="vocab-card">
+          <div class="vc-badge new">new</div>
+          <div class="vc-word">austere</div>
+          <div class="vc-pos">adjective</div>
+          <div class="vc-def">severe in manner; without decoration or comfort.</div>
+        </div>
+        <div class="vocab-card">
+          <div class="vc-badge review">reviewing</div>
+          <div class="vc-word">lucid</div>
+          <div class="vc-pos">adjective</div>
+          <div class="vc-def">expressed clearly; easy to understand.</div>
+        </div>
+        <div class="vocab-card mastered">
+          <div class="vc-badge mastered">mastered</div>
+          <div class="vc-word">lament</div>
+          <div class="vc-pos">verb</div>
+          <div class="vc-def">to express passionate grief or sorrow.</div>
+        </div>
+        <div class="vocab-card">
+          <div class="vc-badge new">new</div>
+          <div class="vc-word">perennial</div>
+          <div class="vc-pos">adjective</div>
+          <div class="vc-def">lasting or occurring through many years.</div>
+        </div>
+      </div>
+
+      <button class="flashcard-btn" style="margin-top:16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 2H8l-2 4h12z"/></svg>
+        Start flashcard review
+      </button>
+    </div>
+
+    <div style="height:80px;"></div>
+
+  </main>
+</div>
+
+<!-- BOTTOM NAV (tubelight) -->
+<nav class="bottom-nav">
+  <a href="#" class="bn-item active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+    Home
+  </a>
+  <a href="#" class="bn-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Skills
+  </a>
+  <a href="#" class="bn-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    Vocab
+  </a>
+  <a href="#" class="bn-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    More
+  </a>
+</nav>
+
+<script>
+document.querySelectorAll('.f-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+  });
+});
+</script>
+
+</body>
+</html>

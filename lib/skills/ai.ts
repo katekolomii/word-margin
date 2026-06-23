@@ -68,7 +68,10 @@ async function claudeComplete(prompt: string): Promise<string> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt }),
   });
-  if (!res.ok) throw new Error("AI unavailable");
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new Error(detail?.error || `AI unavailable (${res.status})`);
+  }
   const data = await res.json();
   if (typeof data.text !== "string") throw new Error("Bad AI response");
   return data.text;
@@ -123,6 +126,19 @@ type RawQuizItem = {
 };
 
 /** The reading-comprehension question-generation prompt (multiple choice). */
+// A full video/article transcript can be tens of thousands of tokens, which
+// burns the AI token budget fast (and can exceed per-request limits). A quiz
+// only needs enough material to draw comprehension questions from, so cap the
+// passage at a generous-but-bounded length, trimmed to a word boundary.
+const MAX_QUIZ_CHARS = 12_000;
+
+function capPassage(text: string): string {
+  if (text.length <= MAX_QUIZ_CHARS) return text;
+  const slice = text.slice(0, MAX_QUIZ_CHARS);
+  const lastSpace = slice.lastIndexOf(" ");
+  return (lastSpace > 0 ? slice.slice(0, lastSpace) : slice) + " …";
+}
+
 function quizPrompt(n: number, level: string, text: string): string {
   return `You are a language-learning reading comprehension teacher.
 
@@ -172,7 +188,7 @@ Return ONLY a valid JSON array, with no preamble, no explanation, and no markdow
 [{"question":"string","choices":["string","string","string","string"],"answer":"string -- must exactly match one of the four strings in choices","question_type":"one of the values listed above","explanation":"2–3 sentences: cite the text, then explain the reasoning"}]
 
 TEXT:
-${text}`;
+${capPassage(text)}`;
 }
 
 export type QuizResult =
@@ -196,7 +212,14 @@ export async function makeQuiz(
   let raw: string;
   try {
     raw = await claudeComplete(quizPrompt(n, level, text));
-  } catch {
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    if (/rate limit|quota|tokens per day|TPD|429/i.test(msg)) {
+      return {
+        ok: false,
+        error: "The AI service hit its usage limit for now. Please try again later.",
+      };
+    }
     return { ok: false, error: "Couldn't reach the question generator. Please try again." };
   }
 

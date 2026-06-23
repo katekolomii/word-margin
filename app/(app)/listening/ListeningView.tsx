@@ -16,6 +16,118 @@ import {
   type WordSelection,
 } from "@/lib/skills/ai";
 
+// --- YouTube IFrame Player ---------------------------------------------------
+// Real audio for the Listening screen. We can't pull the raw stream, so we embed
+// YouTube's player and drive our transcript UI from its clock. The player is kept
+// visible (compact) — hiding it violates YouTube's ToS and gets throttled.
+
+type YTPlayer = {
+  playVideo: () => void;
+  pauseVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  destroy: () => void;
+};
+type YTNamespace = {
+  Player: new (el: HTMLElement, opts: Record<string, unknown>) => YTPlayer;
+  PlayerState: { PLAYING: number; PAUSED: number; ENDED: number };
+};
+type YTWindow = Window & {
+  YT?: YTNamespace;
+  onYouTubeIframeAPIReady?: () => void;
+};
+
+type YTHandlers = {
+  onTime: (t: number) => void;
+  onPlayingChange: (playing: boolean) => void;
+  onError: () => void;
+};
+
+function useYouTube(videoId: string | null, handlers: YTHandlers) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const playerRef = useRef<YTPlayer | null>(null);
+  // Keep the latest callbacks without re-running the create/poll effects.
+  const cbRef = useRef(handlers);
+  cbRef.current = handlers;
+
+  // Load the IFrame API script once per page.
+  useEffect(() => {
+    const w = window as YTWindow;
+    if (w.YT?.Player || document.getElementById("yt-iframe-api")) return;
+    const tag = document.createElement("script");
+    tag.id = "yt-iframe-api";
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.body.appendChild(tag);
+  }, []);
+
+  // Build (and tear down) the player whenever the video changes.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!videoId || !host) return;
+    let cancelled = false;
+
+    const build = () => {
+      const w = window as YTWindow;
+      if (!w.YT?.Player) {
+        // API not ready yet — chain onto its ready hook.
+        const prev = w.onYouTubeIframeAPIReady;
+        w.onYouTubeIframeAPIReady = () => {
+          prev?.();
+          build();
+        };
+        return;
+      }
+      if (cancelled) return;
+      const mount = document.createElement("div");
+      host.innerHTML = "";
+      host.appendChild(mount);
+      playerRef.current = new w.YT.Player(mount, {
+        videoId,
+        width: "100%",
+        height: "100%",
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onStateChange: (e: { data: number }) => {
+            const S = (window as YTWindow).YT!.PlayerState;
+            if (e.data === S.PLAYING) cbRef.current.onPlayingChange(true);
+            else if (e.data === S.PAUSED || e.data === S.ENDED)
+              cbRef.current.onPlayingChange(false);
+          },
+          onError: () => cbRef.current.onError(),
+        },
+      });
+    };
+    build();
+
+    return () => {
+      cancelled = true;
+      try {
+        playerRef.current?.destroy();
+      } catch {
+        /* player may already be gone */
+      }
+      playerRef.current = null;
+    };
+  }, [videoId]);
+
+  // Poll the player clock to drive the transcript highlight + progress bar.
+  useEffect(() => {
+    if (!videoId) return;
+    const id = setInterval(() => {
+      const t = playerRef.current?.getCurrentTime?.();
+      if (typeof t === "number" && !Number.isNaN(t)) cbRef.current.onTime(t);
+    }, 250);
+    return () => clearInterval(id);
+  }, [videoId]);
+
+  return {
+    hostRef,
+    play: () => playerRef.current?.playVideo(),
+    pause: () => playerRef.current?.pauseVideo(),
+    seek: (t: number) => playerRef.current?.seekTo(t, true),
+  };
+}
+
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const SOURCES = [
   { key: "podcast", label: "Podcast", icon: "listening" as const },
@@ -23,7 +135,9 @@ const SOURCES = [
   { key: "talk", label: "Conversation", icon: "speaking" as const },
 ];
 
-const SAMPLE_LINES = [
+type Line = { t: number; s: string };
+
+const SAMPLE_LINES: Line[] = [
   { t: 0, s: "Have you ever stood in a forest that felt older than memory itself?" },
   { t: 6, s: "The tallest trees here began as seedlings centuries ago," },
   { t: 11, s: "long before the roads, the towns, the names we gave these hills." },
@@ -40,6 +154,7 @@ const SAMPLE_LINES = [
   { t: 70, s: "they ask for nothing, and they give almost everything." },
 ];
 const SAMPLE_DUR = 78;
+const SAMPLE_TITLE = "The Quiet Power of Old Forests";
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const LABEL = {
@@ -155,8 +270,13 @@ function AddCard({
 function Player({
   level,
   source,
+  title,
+  lines,
+  dur,
   time,
   playing,
+  hasVideo,
+  videoHostRef,
   onToggle,
   onSeek,
   onWord,
@@ -166,8 +286,13 @@ function Player({
 }: {
   level: string;
   source: string | null;
+  title: string;
+  lines: Line[];
+  dur: number;
   time: number;
   playing: boolean;
+  hasVideo: boolean;
+  videoHostRef: React.RefObject<HTMLDivElement | null>;
   onToggle: () => void;
   onSeek: (t: number) => void;
   onWord: (tok: string, sentence: string) => void;
@@ -175,7 +300,7 @@ function Player({
   saved: string[];
   onSave: (w: string) => void;
 }) {
-  const active = SAMPLE_LINES.reduce((acc, l, i) => (time >= l.t ? i : acc), 0);
+  const active = lines.reduce((acc, l, i) => (time >= l.t ? i : acc), 0);
   const lineRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
   useEffect(() => {
     const el = lineRefs.current[active];
@@ -190,9 +315,14 @@ function Player({
     <div>
       <div style={LABEL}>Step 2 — Listen &amp; follow</div>
       <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "20px 22px", boxShadow: "var(--shadow-sm)" }}>
+        {hasVideo && (
+          <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: "var(--radius-lg)", overflow: "hidden", background: "#000", marginBottom: 16 }}>
+            <div ref={videoHostRef} style={{ position: "absolute", inset: 0 }} />
+          </div>
+        )}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: "var(--font-serif)", fontSize: 18, color: "var(--text)", lineHeight: 1.25 }}>The Quiet Power of Old Forests</div>
+            <div style={{ fontFamily: "var(--font-serif)", fontSize: 18, color: "var(--text)", lineHeight: 1.25 }}>{title}</div>
             <div style={{ fontSize: 11.5, color: "var(--text3)", marginTop: 3 }}>{SOURCES.find((s) => s.key === source)?.label || "Podcast"} · {level}</div>
           </div>
           <span style={{ fontSize: 11, fontWeight: 600, color: "var(--violet)", background: "var(--violet-dim)", borderRadius: "var(--radius-full)", padding: "3px 10px" }}>Auto-transcribed</span>
@@ -206,22 +336,22 @@ function Player({
             <div
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
-                onSeek(((e.clientX - r.left) / r.width) * SAMPLE_DUR);
+                onSeek(((e.clientX - r.left) / r.width) * dur);
               }}
               style={{ height: 6, borderRadius: 3, background: "var(--border2)", cursor: "pointer", position: "relative" }}
             >
-              <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: (time / SAMPLE_DUR) * 100 + "%", background: "var(--violet)", borderRadius: 3 }} />
-              <div style={{ position: "absolute", left: `calc(${(time / SAMPLE_DUR) * 100}% - 6px)`, top: -3, width: 12, height: 12, borderRadius: "50%", background: "var(--violet)", border: "2px solid var(--bg2)" }} />
+              <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: (time / dur) * 100 + "%", background: "var(--violet)", borderRadius: 3 }} />
+              <div style={{ position: "absolute", left: `calc(${(time / dur) * 100}% - 6px)`, top: -3, width: 12, height: 12, borderRadius: "50%", background: "var(--violet)", border: "2px solid var(--bg2)" }} />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11, color: "var(--text3)" }}>
               <span>{fmt(time)}</span>
-              <span>{fmt(SAMPLE_DUR)}</span>
+              <span>{fmt(dur)}</span>
             </div>
           </div>
         </div>
 
         <div data-tx style={{ maxHeight: 300, overflowY: "auto", borderTop: ".5px solid var(--border2)", paddingTop: 14 }}>
-          {SAMPLE_LINES.map((l, i) => {
+          {lines.map((l, i) => {
             const on = i === active;
             return (
               <p
@@ -293,6 +423,33 @@ export default function ListeningView() {
   const [thinking, setThinking] = useState(false);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [lines, setLines] = useState<Line[]>(SAMPLE_LINES);
+  const [dur, setDur] = useState(SAMPLE_DUR);
+  const [title, setTitle] = useState(SAMPLE_TITLE);
+  const [videoId, setVideoId] = useState<string | null>(null);
+
+  const yt = useYouTube(videoId, {
+    onTime: (t) => setTime(Math.min(t, dur)),
+    onPlayingChange: setPlaying,
+    onError: () =>
+      setError("This video can't be embedded, so there's no audio — the transcript still works."),
+  });
+
+  function togglePlay() {
+    if (videoId) {
+      // State syncs back via the player's onStateChange.
+      if (playing) yt.pause();
+      else yt.play();
+    } else {
+      setPlaying((p) => !p);
+    }
+  }
+
+  function seekTo(t: number) {
+    const clamped = Math.max(0, Math.min(dur, t));
+    setTime(clamped);
+    if (videoId) yt.seek(clamped);
+  }
 
   const total = questions.length || 5;
   const answeredAll = Object.keys(answers).length >= total && total > 0;
@@ -307,32 +464,71 @@ export default function ListeningView() {
         ? "quiz"
         : "listen";
   const current = ["add", "listen", "quiz", "tutor"].indexOf(stage);
-  const transcriptText = SAMPLE_LINES.map((l) => l.s).join(" ");
+  const transcriptText = lines.map((l) => l.s).join(" ");
 
   useEffect(() => {
-    if (!playing) return;
+    // The YouTube player drives time itself; only the sample needs the fake clock.
+    if (videoId || !playing) return;
     const id = setInterval(() => {
       setTime((t) => {
         const n = t + 0.5;
-        if (n >= SAMPLE_DUR) {
+        if (n >= dur) {
           setPlaying(false);
-          return SAMPLE_DUR;
+          return dur;
         }
         return n;
       });
     }, 500);
     return () => clearInterval(id);
-  }, [playing]);
+  }, [playing, dur, videoId]);
 
   async function generate() {
     setGenerating(true);
-    const result = await makeQuiz(transcriptText, level);
+    setError(null);
+
+    // Real transcript when a URL is pasted; the sample episode otherwise.
+    let useLines = SAMPLE_LINES;
+    let useDur = SAMPLE_DUR;
+    let useTitle = SAMPLE_TITLE;
+    let useVideoId: string | null = null;
+    if (url.trim()) {
+      try {
+        const res = await fetch("/api/listening/transcript", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        // Read as text first — an empty/non-JSON body (e.g. a crashed route
+        // returning a blank 500) must not throw "Unexpected end of JSON input"
+        // and mask the real failure.
+        const raw = await res.text();
+        const data = raw ? JSON.parse(raw) : null;
+        if (!res.ok) {
+          throw new Error(data?.error || `Couldn't fetch that transcript (${res.status}).`);
+        }
+        useLines = data.lines as Line[];
+        useDur = data.duration as number;
+        useTitle = data.title as string;
+        useVideoId = (data.videoId as string) ?? null;
+      } catch (e) {
+        setGenerating(false);
+        setError(e instanceof Error ? e.message : "Couldn't fetch that transcript.");
+        return;
+      }
+    }
+
+    const text = useLines.map((l) => l.s).join(" ");
+    const result = await makeQuiz(text, level);
     setGenerating(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     setError(null);
+    setLines(useLines);
+    setDur(useDur);
+    setTitle(useTitle);
+    setVideoId(useVideoId);
     setSession(true);
     setQuestions(result.questions);
     setAnswers({});
@@ -417,7 +613,7 @@ export default function ListeningView() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: 22, alignItems: "start" }}>
             <div onClick={(e) => e.stopPropagation()}>
-              <Player level={level} source={source} time={time} playing={playing} onToggle={() => setPlaying((p) => !p)} onSeek={(t) => setTime(Math.max(0, Math.min(SAMPLE_DUR, t)))} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
+              <Player level={level} source={source} title={title} lines={lines} dur={dur} time={time} playing={playing} hasVideo={!!videoId} videoHostRef={yt.hostRef} onToggle={togglePlay} onSeek={seekTo} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
             </div>
             <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
             <Tutor unlocked={answeredAll} messages={messages} onSend={sendTutor} thinking={thinking} total={total} />

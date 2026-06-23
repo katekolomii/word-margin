@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import {
+  anthropicModelForTask,
+  groqModelForTask,
+  isAiTask,
+  maxTokensForTask,
+  type AiTask,
+} from "@/lib/ai/config";
+import { getCachedAiResponse, setCachedQuizResponse } from "@/lib/ai/response-cache";
 import { getUser } from "@/lib/firebase/auth";
 import { isFirebaseConfigured } from "@/lib/firebase/admin";
+import { checkAiRateLimit } from "@/lib/rate-limit";
 
 /**
  * Server-side AI completion for the skill screens. Auth-gated; the uid is never
@@ -9,11 +18,18 @@ import { isFirebaseConfigured } from "@/lib/firebase/admin";
  *   1. GROQ_API_KEY     → Groq (OpenAI-compatible chat completions)
  *   2. ANTHROPIC_API_KEY → Claude
  *   3. neither          → 503, and the client screens fall back to sample content.
+ *
+ * Optional `task` routes cheap calls (lookup, tutor) to a smaller Groq model and
+ * caps output tokens per task. Optional `cacheKey` returns a cached quiz response
+ * when the same passage/level was generated recently.
  */
-const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
-const ANTHROPIC_MODEL = process.env.LANGSPACE_AI_MODEL || "claude-haiku-4-5";
+const DEFAULT_TASK: AiTask = "quiz";
 
-async function completeWithGroq(apiKey: string, prompt: string): Promise<string> {
+async function completeWithGroq(
+  apiKey: string,
+  prompt: string,
+  task: AiTask,
+): Promise<string> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -21,9 +37,9 @@ async function completeWithGroq(apiKey: string, prompt: string): Promise<string>
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: GROQ_MODEL,
+      model: groqModelForTask(task),
       temperature: 0.4,
-      max_tokens: 2048,
+      max_tokens: maxTokensForTask(task),
       messages: [{ role: "user", content: prompt }],
     }),
   });
@@ -35,11 +51,15 @@ async function completeWithGroq(apiKey: string, prompt: string): Promise<string>
   return data?.choices?.[0]?.message?.content ?? "";
 }
 
-async function completeWithAnthropic(apiKey: string, prompt: string): Promise<string> {
+async function completeWithAnthropic(
+  apiKey: string,
+  prompt: string,
+  task: AiTask,
+): Promise<string> {
   const client = new Anthropic({ apiKey });
   const message = await client.messages.create({
-    model: ANTHROPIC_MODEL,
-    max_tokens: 2048,
+    model: anthropicModelForTask(task),
+    max_tokens: maxTokensForTask(task),
     messages: [{ role: "user", content: prompt }],
   });
   return message.content
@@ -60,22 +80,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "AI is not configured." }, { status: 503 });
   }
 
-  let body: { prompt?: unknown };
+  let body: { prompt?: unknown; task?: unknown; cacheKey?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { prompt } = body;
+  const { prompt, task: rawTask, cacheKey } = body;
   if (typeof prompt !== "string" || !prompt.trim()) {
     return NextResponse.json({ error: "Invalid prompt" }, { status: 400 });
   }
 
+  const task: AiTask = isAiTask(rawTask) ? rawTask : DEFAULT_TASK;
+
+  if (user) {
+    const limit = await checkAiRateLimit(user.uid);
+    if (!limit.ok) {
+      return NextResponse.json({ error: limit.message }, { status: 429 });
+    }
+  }
+
+  if (typeof cacheKey === "string" && cacheKey.startsWith("quiz:")) {
+    const cached = await getCachedAiResponse(cacheKey);
+    if (cached) return NextResponse.json({ text: cached, cached: true });
+  }
+
   try {
     const text = groqKey
-      ? await completeWithGroq(groqKey, prompt)
-      : await completeWithAnthropic(anthropicKey!, prompt);
+      ? await completeWithGroq(groqKey, prompt, task)
+      : await completeWithAnthropic(anthropicKey!, prompt, task);
+
+    if (typeof cacheKey === "string" && cacheKey.startsWith("quiz:") && text) {
+      await setCachedQuizResponse(cacheKey, text);
+    }
+
     return NextResponse.json({ text });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "AI request failed";

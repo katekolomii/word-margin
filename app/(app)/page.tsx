@@ -41,11 +41,12 @@ const quickNav: {
   icon: IconType;
   iconBg: string;
   iconColor: string;
+  href: string;
 }[] = [
-  { name: "Reading", sub: "Paste any text", icon: ReadingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet" },
-  { name: "Listening", sub: "Drop a YouTube URL", icon: ListeningIcon, iconBg: "bg-cobalt-dim", iconColor: "text-cobalt" },
-  { name: "Writing", sub: "Pick a topic, start writing", icon: WritingIcon, iconBg: "bg-[rgba(74,61,158,.2)]", iconColor: "text-violet" },
-  { name: "Speaking", sub: "Record + AI feedback", icon: SpeakingIcon, iconBg: "bg-rose-dim", iconColor: "text-rose" },
+  { name: "Reading", sub: "Paste any text", icon: ReadingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet", href: "/reading" },
+  { name: "Listening", sub: "Drop a YouTube URL", icon: ListeningIcon, iconBg: "bg-cobalt-dim", iconColor: "text-cobalt", href: "/listening" },
+  { name: "Writing", sub: "Pick a topic, start writing", icon: WritingIcon, iconBg: "bg-[rgba(74,61,158,.2)]", iconColor: "text-violet", href: "/writing" },
+  { name: "Speaking", sub: "Record + AI feedback", icon: SpeakingIcon, iconBg: "bg-rose-dim", iconColor: "text-rose", href: "/speaking" },
 ];
 
 export default async function HomePage() {
@@ -191,10 +192,10 @@ export default async function HomePage() {
 
       {/* SKILLS QUICK NAV */}
       <div className="anim-d4 mb-9 grid grid-cols-4 gap-[10px]">
-        {quickNav.map(({ name, sub, icon: Icon, iconBg, iconColor }) => (
-          <a
+        {quickNav.map(({ name, sub, icon: Icon, iconBg, iconColor, href }) => (
+          <Link
             key={name}
-            href="#"
+            href={href}
             className="rounded-[14px] border-[.5px] border-border2 bg-bg2 p-4 transition duration-150 hover:-translate-y-[2px] hover:border-border hover:bg-bg3"
           >
             <div
@@ -204,7 +205,7 @@ export default async function HomePage() {
             </div>
             <div className="mb-[2px] text-[13px] text-text">{name}</div>
             <div className="text-[10px] text-text3">{sub}</div>
-          </a>
+          </Link>
         ))}
       </div>
 

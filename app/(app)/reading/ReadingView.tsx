@@ -1,0 +1,364 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Icon } from "@/components/skills/Icon";
+import { Button } from "@/components/skills/Button";
+import { Stepper, type Step } from "@/components/skills/Stepper";
+import { WordCard } from "@/components/skills/WordCard";
+import { QuizPanel } from "@/components/skills/Quiz";
+import { Tutor } from "@/components/skills/Tutor";
+import {
+  lookupWord,
+  makeQuiz,
+  askTutor,
+  type QuizQuestion,
+  type TutorMessage,
+  type WordSelection,
+} from "@/lib/skills/ai";
+
+const SAMPLE =
+  "The old trees stood like sentinels, their roots threading deep into the earth. Sunlight filtered through the canopy in narrow beams, catching dust motes suspended in the still air. A wistful silence blanketed the forest floor, broken only by the occasional creak of branches overhead.\n\nFor centuries these trees had witnessed the passage of seasons — each ring of growth a quiet record of drought and flood, of austere winters and abundant springs. They asked nothing and gave everything: shelter, oxygen, the slow accumulation of leaf into soil.\n\nTo stand among them was to feel simultaneously ephemeral and rooted — as though the forest absorbed your smallness and returned it to you as belonging.";
+
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const GENRES = [
+  { key: "article", label: "Article", icon: "reading" as const },
+  { key: "short", label: "Short story", icon: "bookmark" as const },
+  { key: "academic", label: "Academic", icon: "layers" as const },
+];
+
+const LABEL = {
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: ".12em",
+  textTransform: "uppercase" as const,
+  color: "var(--text3)",
+  marginBottom: 12,
+};
+
+const STEPS: Step[] = [
+  { key: "paste", label: "Paste text", icon: "info" },
+  { key: "read", label: "Read & explore", icon: "grid" },
+  { key: "quiz", label: "Comprehension quiz", icon: "grid" },
+  { key: "tutor", label: "Tutor chat", icon: "listening" },
+];
+
+function PasteCard({
+  draft,
+  setDraft,
+  level,
+  setLevel,
+  genre,
+  setGenre,
+  onGenerate,
+  generating,
+}: {
+  draft: string;
+  setDraft: (s: string) => void;
+  level: string;
+  setLevel: (s: string) => void;
+  genre: string | null;
+  setGenre: (s: string | null) => void;
+  onGenerate: () => void;
+  generating: boolean;
+}) {
+  const words = draft.trim() ? draft.trim().split(/\s+/).length : 0;
+  return (
+    <div>
+      <div style={LABEL}>Step 1 — Paste your text</div>
+      <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "22px 24px", boxShadow: "var(--shadow-sm)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
+          <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 21, color: "var(--text)" }}>What would you like to read today?</h2>
+          <div style={{ display: "flex", gap: 4 }}>
+            {LEVELS.map((l) => (
+              <button
+                key={l}
+                onClick={() => setLevel(l)}
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  padding: "5px 10px",
+                  borderRadius: "var(--radius-sm)",
+                  cursor: "pointer",
+                  fontFamily: "var(--font-sans)",
+                  border: ".5px solid " + (level === l ? "var(--violet-border)" : "transparent"),
+                  background: level === l ? "var(--violet-dim)" : "transparent",
+                  color: level === l ? "var(--violet)" : "var(--text3)",
+                }}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ background: "var(--bg)", border: ".5px solid var(--border2)", borderRadius: "var(--radius-lg)", marginBottom: 16 }}>
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={5000}
+            placeholder="Paste any article, essay, short story, or paragraph here. LangSpace will generate a CEFR-calibrated comprehension quiz and let you explore vocabulary as you read…"
+            style={{ width: "100%", minHeight: 96, border: 0, outline: 0, resize: "vertical", padding: "16px 18px", boxSizing: "border-box", fontFamily: "var(--font-sans)", fontSize: 14, lineHeight: 1.6, color: "var(--text)", background: "transparent" }}
+          />
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            {GENRES.map((g) => {
+              const on = genre === g.key;
+              return (
+                <button
+                  key={g.key}
+                  onClick={() => setGenre(on ? null : g.key)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 12,
+                    padding: "6px 12px",
+                    borderRadius: "var(--radius-full)",
+                    cursor: "pointer",
+                    fontFamily: "var(--font-sans)",
+                    border: ".5px solid " + (on ? "var(--violet-border)" : "var(--border)"),
+                    background: on ? "var(--violet-dim)" : "transparent",
+                    color: on ? "var(--violet)" : "var(--text2)",
+                  }}
+                >
+                  <Icon name={g.icon} size={13} /> {g.label}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span style={{ fontSize: 12, color: "var(--text3)" }}>{words} / 5000</span>
+            <Button variant="primary" onClick={onGenerate} disabled={generating}>
+              <Icon name={generating ? "clock" : "flame"} size={15} /> {generating ? "Generating…" : "Generate quiz"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const NOTABLE = /^(sentinels?|wistful|austere|ephemeral|rooted|canopy|accumulation|abundant|threading|suspended)$/i;
+
+function Passage({
+  text,
+  level,
+  genre,
+  onWord,
+  sel,
+  saved,
+  onSave,
+}: {
+  text: string;
+  level: string;
+  genre: string | null;
+  onWord: (tok: string) => void;
+  sel: WordSelection | null;
+  saved: string[];
+  onSave: (w: string) => void;
+}) {
+  const paras = text.split(/\n\n/).map((para, pi) => (
+    <p key={pi} style={{ fontFamily: "var(--font-serif)", fontSize: 17, lineHeight: 1.85, color: "var(--text)", margin: pi ? "16px 0 0" : 0 }}>
+      {para.split(/(\s+)/).map((tok, i) => {
+        if (!/[A-Za-z]/.test(tok)) return <span key={i}>{tok}</span>;
+        const clean = tok.replace(/[^A-Za-z'-]/g, "");
+        const isSaved = saved.some((w) => w.toLowerCase() === clean.toLowerCase());
+        const isSel = sel && sel.word.toLowerCase() === clean.toLowerCase();
+        const notable = NOTABLE.test(clean);
+        return (
+          <span
+            key={i}
+            onClick={(e) => {
+              e.stopPropagation();
+              onWord(tok);
+            }}
+            style={{
+              cursor: "pointer",
+              borderRadius: 3,
+              padding: "0 1px",
+              fontStyle: notable ? "italic" : "normal",
+              color: isSel ? "var(--violet)" : isSaved ? "var(--green)" : "inherit",
+              background: isSel ? "var(--violet-dim)" : "transparent",
+              boxShadow:
+                notable || isSaved
+                  ? "inset 0 -1.5px 0 " + (isSaved ? "var(--green-border)" : "var(--violet-border)")
+                  : "none",
+            }}
+            onMouseEnter={(e) => {
+              if (!isSel) e.currentTarget.style.background = "var(--bg)";
+            }}
+            onMouseLeave={(e) => {
+              if (!isSel) e.currentTarget.style.background = "transparent";
+            }}
+          >
+            {tok}
+          </span>
+        );
+      })}
+    </p>
+  ));
+
+  return (
+    <div>
+      <div style={LABEL}>Step 2 — Passage</div>
+      <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "22px 24px", boxShadow: "var(--shadow-sm)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <span style={{ fontSize: 12, color: "var(--text3)" }}>Pasted text · {text.trim().split(/\s+/).length} words</span>
+          <span style={{ fontSize: 11, fontWeight: 600, color: "var(--violet)", background: "var(--violet-dim)", borderRadius: "var(--radius-full)", padding: "3px 10px" }}>
+            {level} · {genre ? GENRES.find((g) => g.key === genre)!.label : "Literary prose"}
+          </span>
+        </div>
+        {paras}
+
+        {sel && <WordCard sel={sel} saved={saved} onSave={onSave} />}
+
+        {saved.length > 0 && (
+          <div style={{ marginTop: 20 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 10 }}>Saved from this passage</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {saved.map((w) => (
+                <span key={w} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, color: "var(--green)", background: "var(--green-dim)", border: ".5px solid var(--green-border)", borderRadius: "var(--radius-full)", padding: "4px 11px" }}>
+                  <Icon name="check" size={11} /> {w}
+                </span>
+              ))}
+              <span style={{ fontSize: 12.5, color: "var(--text3)", padding: "4px 4px" }}>save more words →</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ReadingView() {
+  const [draft, setDraft] = useState("");
+  const [level, setLevel] = useState("B2");
+  const [genre, setGenre] = useState<string | null>(null);
+  const [session, setSession] = useState<{ text: string } | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [openQ, setOpenQ] = useState(0);
+  const [sel, setSel] = useState<WordSelection | null>(null);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [messages, setMessages] = useState<TutorMessage[]>([]);
+  const [thinking, setThinking] = useState(false);
+
+  const total = questions.length || 5;
+  const answeredAll = Object.keys(answers).length >= total && total > 0;
+  const score = Object.entries(answers).filter(
+    ([qi, oi]) => questions[Number(qi)] && questions[Number(qi)].correct === oi,
+  ).length;
+  const stage = !session
+    ? "paste"
+    : answeredAll
+      ? "tutor"
+      : Object.keys(answers).length
+        ? "quiz"
+        : "read";
+  const current = ["paste", "read", "quiz", "tutor"].indexOf(stage);
+
+  async function generate() {
+    const text = (draft.trim() || SAMPLE).trim();
+    setGenerating(true);
+    const qs = await makeQuiz(text, level);
+    setSession({ text });
+    setQuestions(qs);
+    setAnswers({});
+    setOpenQ(0);
+    setSel(null);
+    setSaved([]);
+    setMessages([]);
+    setGenerating(false);
+    setTimeout(() => {
+      const el = document.getElementById("ls-session");
+      if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
+    }, 60);
+  }
+
+  async function onWord(rawTok: string) {
+    if (!session) return;
+    const word = rawTok.replace(/[^A-Za-z'-]/g, "");
+    if (!word) return;
+    setSel({ word, loading: true, data: null });
+    const sentence =
+      session.text.split(/(?<=[.!?])\s+/).find((s) => s.includes(rawTok.trim())) || session.text;
+    const data = await lookupWord(word, sentence);
+    setSel((s) => (s && s.word === word ? { word, loading: false, data } : s));
+  }
+
+  function saveWord(w: string) {
+    setSaved((arr) => (arr.some((x) => x.toLowerCase() === w.toLowerCase()) ? arr : [...arr, w]));
+  }
+
+  function answer(qi: number, oi: number) {
+    setAnswers((a) => ({ ...a, [qi]: oi }));
+    setTimeout(() => setOpenQ(qi + 1 < total ? qi + 1 : qi), 350);
+  }
+
+  useEffect(() => {
+    if (answeredAll && messages.length === 0) {
+      setMessages([
+        {
+          role: "tutor",
+          text: `Great work on the quiz! You scored ${score}/${total} at ${level} level. Ask me anything about the passage — vocabulary, structure, or the author's choices.`,
+        },
+      ]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answeredAll]);
+
+  async function sendTutor(text: string) {
+    if (!session) return;
+    const next: TutorMessage[] = [...messages, { role: "user", text }];
+    setMessages(next);
+    setThinking(true);
+    const reply = await askTutor(session.text, next, text);
+    setThinking(false);
+    setMessages((m) => [...m, { role: "tutor", text: reply }]);
+  }
+
+  return (
+    <main
+      style={{ margin: "0 auto", width: "100%", maxWidth: 1200, padding: "40px 48px 132px" }}
+      onClick={() => setSel(null)}
+    >
+      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Reading</div>
+      <h1 style={{ fontFamily: "var(--font-serif)", fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
+        Read, understand, <em style={{ fontStyle: "italic", color: "var(--rose)" }}>explore.</em>
+      </h1>
+
+      <Stepper steps={STEPS} current={current} />
+
+      <div onClick={(e) => e.stopPropagation()}>
+        <PasteCard
+          draft={draft}
+          setDraft={setDraft}
+          level={level}
+          setLevel={setLevel}
+          genre={genre}
+          setGenre={setGenre}
+          onGenerate={generate}
+          generating={generating}
+        />
+      </div>
+
+      {session && (
+        <div id="ls-session" style={{ marginTop: 40 }}>
+          <div style={{ textAlign: "center", fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 24 }}>
+            Reading session in progress
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 22, alignItems: "start" }}>
+            <div onClick={(e) => e.stopPropagation()}>
+              <Passage text={session.text} level={level} genre={genre} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
+            </div>
+            <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
+            <Tutor unlocked={answeredAll} messages={messages} onSend={sendTutor} thinking={thinking} total={total} />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

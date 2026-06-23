@@ -192,3 +192,16 @@ export const ChevronUpIcon = (p: IconProps) => (
     <polyline points="18 15 12 9 6 15" />
   </Icon>
 );
+
+export const CheckIcon = (p: IconProps) => (
+  <Icon {...p} strokeWidth={2}>
+    <polyline points="20 6 9 17 4 12" />
+  </Icon>
+);
+
+export const XIcon = (p: IconProps) => (
+  <Icon {...p} strokeWidth={2}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </Icon>
+);

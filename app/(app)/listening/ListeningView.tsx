@@ -15,7 +15,7 @@ import {
   type TutorMessage,
   type WordSelection,
 } from "@/lib/skills/ai";
-import { normalizePos } from "@/lib/vocab";
+import { normalizePos } from "@/lib/vocab-format";
 import { addWord } from "@/app/(app)/_actions/vocab";
 
 // --- YouTube IFrame Player ---------------------------------------------------

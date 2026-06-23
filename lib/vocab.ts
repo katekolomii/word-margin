@@ -28,12 +28,9 @@ export type VocabResult = {
 };
 
 /** Normalize AI part-of-speech labels for storage in vocab_words. */
-export function normalizePos(pos: string): string {
-  const p = pos.trim().toLowerCase();
-  if (p === "noun" || p === "verb" || p === "adjective" || p === "adverb") return p;
-  const token = p.split(/[^a-z]/)[0];
-  return token || "noun";
-}
+// Re-exported from the pure module so client components can import it without
+// dragging this server-only file (Firebase Admin / next/headers) into the bundle.
+export { normalizePos } from "./vocab-format";
 
 /**
  * The original design seed words. Used until Firebase is configured (or the

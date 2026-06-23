@@ -8,8 +8,6 @@ import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
 
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-
 const LABEL = {
   fontSize: 11,
   fontWeight: 700,
@@ -66,7 +64,6 @@ function Dropdown({ topic, setTopic, options }: { topic: string; setTopic: (t: s
 export default function WritingView({ userLevel }: { userLevel: Level }) {
   const topicList = topics.writing[userLevel];
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useState(userLevel === "C1/C2" ? "C1" : userLevel);
   const [text, setText] = useState("");
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
@@ -80,7 +77,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
   async function check() {
     if (!text.trim()) return;
     setChecking(true);
-    const fb = await checkWriting(topic, text, level);
+    const fb = await checkWriting(topic, text, userLevel);
     setFeedback(fb);
     setAdded({});
     setDismissed({});
@@ -118,17 +115,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
               style={{ width: "100%", minHeight: 180, border: 0, outline: 0, resize: "vertical", padding: "20px 22px", boxSizing: "border-box", fontFamily: "var(--font-sans)", fontSize: 15, lineHeight: 1.7, color: "var(--text)", background: "transparent" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderTop: ".5px solid var(--border2)" }}>
-              <div style={{ display: "flex", gap: 4 }}>
-                {LEVELS.map((l) => (
-                  <button
-                    key={l}
-                    onClick={() => setLevel(l)}
-                    style={{ fontSize: 12, fontWeight: 600, padding: "4px 9px", borderRadius: "var(--radius-sm)", cursor: "pointer", fontFamily: "var(--font-sans)", border: ".5px solid " + (level === l ? "var(--violet-border)" : "transparent"), background: level === l ? "var(--violet-dim)" : "transparent", color: level === l ? "var(--violet)" : "var(--text3)" }}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+              <span style={{ fontSize: 12, color: "var(--text3)" }}>Level {userLevel}</span>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                 <span style={{ fontSize: 12, color: "var(--text3)" }}>{words} words</span>
                 <Button variant="primary" onClick={check} disabled={checking || !text.trim()}>

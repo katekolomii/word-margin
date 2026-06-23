@@ -7,7 +7,6 @@ import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
 
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const TRANSCRIPT =
   "So, my morning routine. I am usually wake up at seven o'clock and I drink a coffee. After that I am going to the gym for one hour. I think exercise give me energy for the all day, so I try to do it every morning before work.";
 
@@ -132,7 +131,6 @@ function Recorder({
 export default function SpeakingView({ userLevel }: { userLevel: Level }) {
   const topicList = topics.speaking[userLevel];
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useState(userLevel === "C1/C2" ? "C1" : userLevel);
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [transcript, setTranscript] = useState("");
@@ -160,7 +158,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
     setPhase("transcribing");
     await new Promise((r) => setTimeout(r, 1400));
     setTranscript(TRANSCRIPT);
-    const fb = await checkWriting(topic, TRANSCRIPT, level);
+    const fb = await checkWriting(topic, TRANSCRIPT, userLevel);
     setFeedback(fb);
     setAdded({});
     setDismissed({});
@@ -189,17 +187,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
           <div style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "18px 22px", borderRadius: "var(--radius-lg)", border: ".5px solid var(--border2)", background: "var(--bg2)", marginBottom: 16 }}>
             <Icon name="speaking" size={18} style={{ color: "var(--violet)", marginTop: 2, flexShrink: 0 }} />
             <div style={{ fontFamily: "var(--font-serif)", fontSize: 18, color: "var(--text)", lineHeight: 1.4 }}>{topic}</div>
-            <div style={{ marginLeft: "auto", display: "flex", gap: 4, flexShrink: 0 }}>
-              {LEVELS.map((l) => (
-                <button
-                  key={l}
-                  onClick={() => setLevel(l)}
-                  style={{ fontSize: 11.5, fontWeight: 600, padding: "4px 8px", borderRadius: "var(--radius-sm)", cursor: "pointer", fontFamily: "var(--font-sans)", border: ".5px solid " + (level === l ? "var(--violet-border)" : "transparent"), background: level === l ? "var(--violet-dim)" : "transparent", color: level === l ? "var(--violet)" : "var(--text3)" }}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
+            <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 11.5, fontWeight: 600, color: "var(--text3)" }}>Level {userLevel}</span>
           </div>
           <Recorder phase={phase} seconds={seconds} onStart={start} onStop={stop} />
         </div>

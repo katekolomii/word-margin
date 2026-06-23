@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
-import type { VocabStatus } from "@/lib/vocab";
+import type { VocabStatus, VocabSrs } from "@/lib/vocab";
+import { defaultSrs, srsToStatus } from "@/lib/flashcards/srs";
 
 export type ActionResult = { ok: boolean; error?: string };
 
@@ -38,6 +39,7 @@ export async function addWord(input: NewWord): Promise<ActionResult> {
       status: input.status,
       level: "B2",
       createdAt: new Date().toISOString(),
+      srs: defaultSrs(),
     });
     revalidatePath("/");
     revalidatePath("/words");
@@ -72,6 +74,35 @@ export async function setWordStatus(
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not update word." };
+  }
+}
+
+/** Update spaced-repetition fields after an Anki-style review. */
+export async function updateWordSrs(
+  id: string,
+  srs: VocabSrs,
+): Promise<ActionResult> {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, error: "Connect Firebase to save review progress." };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, error: "You must be signed in to save progress." };
+
+  const status = srsToStatus(srs.interval, srs.repetitions);
+
+  try {
+    const ref = adminDb().collection("vocab_words").doc(id);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data()?.userId !== user.uid) {
+      return { ok: false, error: "Word not found." };
+    }
+    await ref.update({ srs, status });
+    revalidatePath("/");
+    revalidatePath("/words");
+    revalidatePath("/review");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not save review progress." };
   }
 }
 

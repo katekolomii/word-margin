@@ -40,6 +40,8 @@ export async function addWord(input: NewWord): Promise<ActionResult> {
       createdAt: new Date().toISOString(),
     });
     revalidatePath("/");
+    revalidatePath("/words");
+    revalidatePath("/review");
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not save word." };
@@ -65,6 +67,8 @@ export async function setWordStatus(
     }
     await ref.update({ status });
     revalidatePath("/");
+    revalidatePath("/words");
+    revalidatePath("/review");
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not update word." };
@@ -87,6 +91,8 @@ export async function deleteWord(id: string): Promise<ActionResult> {
     }
     await ref.delete();
     revalidatePath("/");
+    revalidatePath("/words");
+    revalidatePath("/review");
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not delete word." };

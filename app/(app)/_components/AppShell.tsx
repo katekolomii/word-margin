@@ -1,6 +1,7 @@
 import BottomNav from "./BottomNav";
+import { getStats } from "@/lib/dashboard";
 
-export default function AppShell({
+export default async function AppShell({
   children,
   userName,
   userLevel,
@@ -9,10 +10,11 @@ export default function AppShell({
   userName: string;
   userLevel: string;
 }>) {
+  const stats = await getStats();
   return (
     <>
       <div className="relative z-[1] min-h-screen pb-28">{children}</div>
-      <BottomNav userName={userName} userLevel={userLevel} />
+      <BottomNav userName={userName} userLevel={userLevel} wordsBadge={stats.wordsSaved} />
     </>
   );
 }

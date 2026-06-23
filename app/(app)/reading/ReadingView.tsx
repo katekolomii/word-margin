@@ -15,6 +15,8 @@ import {
   type TutorMessage,
   type WordSelection,
 } from "@/lib/skills/ai";
+import { normalizePos } from "@/lib/vocab";
+import { addWord } from "@/app/(app)/_actions/vocab";
 import type { Level } from "@/lib/data/topics";
 
 const SAMPLE =
@@ -278,6 +280,14 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
 
   function saveWord(w: string) {
     setSaved((arr) => (arr.some((x) => x.toLowerCase() === w.toLowerCase()) ? arr : [...arr, w]));
+    if (sel?.word === w && sel.data?.definition) {
+      void addWord({
+        word: w,
+        pos: normalizePos(sel.data.pos),
+        definition: sel.data.definition,
+        status: "new",
+      });
+    }
   }
 
   function answer(qi: number, oi: number) {

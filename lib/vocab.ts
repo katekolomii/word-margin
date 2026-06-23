@@ -19,6 +19,14 @@ export type VocabResult = {
   source: "firestore" | "fallback";
 };
 
+/** Normalize AI part-of-speech labels for storage in vocab_words. */
+export function normalizePos(pos: string): string {
+  const p = pos.trim().toLowerCase();
+  if (p === "noun" || p === "verb" || p === "adjective" || p === "adverb") return p;
+  const token = p.split(/[^a-z]/)[0];
+  return token || "noun";
+}
+
 /**
  * The original design seed words. Used until Firebase is configured (or the
  * user is signed out), so the page always renders something real-looking.

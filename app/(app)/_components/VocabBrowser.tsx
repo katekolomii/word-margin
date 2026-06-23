@@ -246,7 +246,7 @@ export default function VocabBrowser({
 
       {source === "fallback" && (
         <div className="mt-[10px] text-[10px] text-text3">
-          Showing demo data — connect Firebase and sign in to save changes.
+          Sign in to save your vocabulary across sessions.
         </div>
       )}
 

@@ -2,8 +2,8 @@ import { getVocabWords } from "@/lib/vocab";
 import VocabBrowser from "./VocabBrowser";
 
 /**
- * Server component: loads saved vocabulary (from Firestore, or the seed fallback
- * until the backend is configured) and hands it to the client filter UI.
+ * Server component: loads the user's saved vocabulary from Firestore (empty for
+ * new users, or when signed out / not configured) and hands it to the filter UI.
  */
 export default async function VocabSection({
   variant = "section",

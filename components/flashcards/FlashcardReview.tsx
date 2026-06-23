@@ -462,7 +462,7 @@ function Notice({ message }: { message: string }) {
 function DemoBanner() {
   return (
     <div className="mb-4 text-[10px] text-text3">
-      Demo deck — connect Firebase and sign in to save your progress.
+      Sign in to save your review progress.
     </div>
   );
 }

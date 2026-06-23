@@ -283,6 +283,7 @@ export default function ListeningView() {
   const [source, setSource] = useState<string | null>("podcast");
   const [session, setSession] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [openQ, setOpenQ] = useState(0);
@@ -325,9 +326,15 @@ export default function ListeningView() {
 
   async function generate() {
     setGenerating(true);
-    const qs = await makeQuiz(transcriptText, level);
+    const result = await makeQuiz(transcriptText, level);
+    setGenerating(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
     setSession(true);
-    setQuestions(qs);
+    setQuestions(result.questions);
     setAnswers({});
     setOpenQ(0);
     setSel(null);
@@ -335,7 +342,6 @@ export default function ListeningView() {
     setMessages([]);
     setTime(0);
     setPlaying(false);
-    setGenerating(false);
     setTimeout(() => {
       const el = document.getElementById("ls-lsession");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
@@ -394,6 +400,16 @@ export default function ListeningView() {
       <div onClick={(e) => e.stopPropagation()}>
         <AddCard url={url} setUrl={setUrl} level={level} setLevel={setLevel} source={source} setSource={setSource} onGenerate={generate} generating={generating} />
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, padding: "12px 16px", borderRadius: "var(--radius-lg)", border: ".5px solid var(--rose-border)", background: "var(--rose-dim)", color: "var(--rose)", fontSize: 13.5, lineHeight: 1.5 }}
+        >
+          <Icon name="x" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+          <span>{error}</span>
+        </div>
+      )}
 
       {session && (
         <div id="ls-lsession" style={{ marginTop: 40 }}>

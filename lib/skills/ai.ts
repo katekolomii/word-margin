@@ -1,7 +1,8 @@
 // Client-side AI helpers for the skill screens. Each calls the server route
 // /api/ai/complete and degrades to a deterministic fallback when AI isn't
-// configured (no ANTHROPIC_API_KEY) or the call fails — so every screen works
-// out of the box and lights up real Claude the moment a key is added.
+// configured (no provider key) or the call fails — so every screen works out of
+// the box and lights up real AI the moment a GROQ_API_KEY (or ANTHROPIC_API_KEY)
+// is added.
 
 export type WordData = {
   pos: string;
@@ -21,7 +22,10 @@ export type QuizQuestion = {
   options: string[];
   correct: number;
   level: string;
-  why: string;
+  /** CEFR comprehension type (fact, cause_effect, …) when available. */
+  type?: string;
+  /** Optional rationale shown after answering (legacy fallback content only). */
+  why?: string;
 };
 
 export type TutorMessage = { role: "tutor" | "user"; text: string };
@@ -87,15 +91,123 @@ export async function lookupWord(word: string, sentence: string): Promise<WordDa
   );
 }
 
-/** Five rising-difficulty comprehension questions about a passage. */
-export async function makeQuiz(text: string, level: string): Promise<QuizQuestion[]> {
-  const j = await aiJSON<{ questions: QuizQuestion[] }>(
-    `Write exactly 5 reading-comprehension questions (rising difficulty) about this passage for a ${level} learner. ` +
-      `Each: 4 options, one correct, a CEFR level tag, and a one-sentence rationale. Reply ONLY minified JSON: ` +
-      `{"questions":[{"q":"","options":["","","",""],"correct":0,"level":"${level}","why":""}]}\n\nPASSAGE:\n${text}`,
-    { questions: FALLBACK_QUIZ },
-  );
-  return (j.questions && j.questions.length ? j.questions : FALLBACK_QUIZ).slice(0, 5);
+type RawQuizItem = {
+  question: string;
+  choices: string[];
+  answer: string;
+  question_type: string;
+};
+
+/** The reading-comprehension question-generation prompt (multiple choice). */
+function quizPrompt(n: number, level: string, text: string): string {
+  return `You are a language-learning reading comprehension teacher.
+
+Your task is to generate comprehension questions based ONLY on information explicitly stated in the provided text. The goal is to help language learners understand the content of the text, not analyze literature.
+
+Generate ${n} multiple-choice questions appropriate for CEFR level ${level}.
+
+FIRST, decide whether the text is a coherent, readable passage. If it is NOT — for example random or nonsensical words, gibberish, keyboard mashing, a list of unrelated tokens, repeated characters, or something too short or fragmentary to comprehend — do NOT invent questions. Return ONLY this exact JSON object and nothing else: {"error":"unreadable"}
+
+Rules
+
+- Every question must be answerable using information found in the text.
+- Focus on comprehension of meaning, not literary analysis.
+- Test understanding of: facts, people, places, actions, events, descriptions, causes, consequences, intentions that are explicitly stated, sequence of events, main ideas.
+- Do NOT ask about: metaphors, symbolism, themes, author's purpose, writing style, literary devices, grammar terminology, vocabulary definitions unless specifically requested.
+- Do NOT ask questions whose answers require outside knowledge.
+- Avoid repeating the same information across multiple questions.
+- Prioritize the most important information in the text.
+- Questions should sound natural and conversational, as if asked by a language tutor.
+- Paraphrase every question — do NOT copy phrases, clauses, or distinctive wording verbatim from the text. Rephrase the idea in your own words so the learner has to understand the meaning rather than pattern-match identical strings. (This applies to the question text only; the answer field must still faithfully reflect what the text states, as required below.)
+- The LANGUAGE of each question must match the target CEFR level — not just its content. A C1 question can ask about a simple fact, but it should still be phrased with C1-level sentence complexity and vocabulary; an A1 question must never contain subordinate clauses, idioms, or low-frequency words, even if testing a complex cause-effect relationship.
+- The answer field must be a direct paraphrase or quote of what the text states — never inferred, elaborated, or supplemented with outside information. If the text states something approximately, the answer should preserve that same level of certainty (don't convert "seemed tired" into "was tired").
+- Each question must have exactly 4 choices: one correct answer and three distractors.
+- Distractors must be plausible but clearly wrong once the text is understood correctly — never trivially absurd, never technically also true, and never something the text doesn't mention at all (invented distractors that require outside knowledge to rule out are not allowed).
+- Good distractor sources, in order of preference: (a) a different but real detail from the text that doesn't answer this specific question, (b) a common misreading of the text (e.g. swapping who did what, reversing a cause and effect, picking the wrong time/place mentioned nearby), (c) the opposite of the correct answer. Use at most one opposite-style distractor per question set.
+- Shuffle the position of the correct answer across questions — do not always place it first or in the same slot.
+
+question_type values: one of fact, person, place, action, event, description, cause_effect, sequence, main_idea, inference. (inference is only valid for B1+.)
+
+Level guidance
+- A1-A2: Ask direct questions. Simple wording: short sentences, high-frequency vocabulary, no subordinate clauses. Focus mostly on facts and basic actions. Avoid inference questions.
+- B1-B2: Include some cause-and-effect questions. Include simple inference questions only when the answer is strongly supported by the text. Ask about relationships between events. Sentence structure can include one subordinate clause; vocabulary should stay mid-frequency.
+- C1-C2: Ask questions that require connecting information from multiple parts of the text. Ask about arguments, reasoning, and conclusions. Do not ask subjective interpretation questions. Sentence structure and vocabulary should reflect native-level phrasing.
+
+Focus on information that is important for understanding the text. Avoid questions about minor details unless the text is very short. Prefer questions that help the learner understand: what happened, why it happened, who was involved, what changed, what the outcome was. A learner who answers all questions correctly should understand the text's core message.
+
+Before returning the JSON, silently verify: every answer is directly supported by the text; no two questions test the same piece of information; question language complexity matches ${level}; no question_type is inference if ${level} is A1 or A2; no metaphor/symbolism/theme/author's-purpose/vocabulary-definition questions; question count equals exactly ${n}; every question has exactly 4 choices and the answer exactly matches one of them; no distractor is technically also correct or requires outside knowledge to eliminate; the correct answer's position is varied across questions. If any check fails, revise before returning output.
+
+Return ONLY a valid JSON array, with no preamble, no explanation, and no markdown code fences. Each element must have exactly these four fields:
+[{"question":"string","choices":["string","string","string","string"],"answer":"string — must exactly match one of the four strings in choices","question_type":"one of the values listed above"}]
+
+TEXT:
+${text}`;
+}
+
+export type QuizResult =
+  | { ok: true; questions: QuizQuestion[] }
+  | { ok: false; error: string };
+
+const UNREADABLE_MSG =
+  "This doesn't look like a readable passage. Paste real text — a few sentences or more — to study.";
+
+/**
+ * Multiple-choice comprehension questions about a passage, scoped to the level.
+ * Returns `{ ok: false, error }` for unreadable/gibberish input or when the
+ * generator can't be reached, so the screen can show the problem instead of a
+ * misleading quiz.
+ */
+export async function makeQuiz(
+  text: string,
+  level: string,
+  n = 5,
+): Promise<QuizResult> {
+  let raw: string;
+  try {
+    raw = await claudeComplete(quizPrompt(n, level, text));
+  } catch {
+    return { ok: false, error: "Couldn't reach the question generator. Please try again." };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(
+      raw.trim().replace(/^```json?/i, "").replace(/```$/, "").trim(),
+    );
+  } catch {
+    return { ok: false, error: "Couldn't turn this text into questions. Try a clearer passage." };
+  }
+
+  // The model flags incomprehensible input with {"error": "..."} instead of an array.
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && "error" in parsed) {
+    return { ok: false, error: UNREADABLE_MSG };
+  }
+
+  const items = (Array.isArray(parsed) ? parsed : []) as RawQuizItem[];
+  const questions = items
+    .filter(
+      (r) =>
+        r &&
+        typeof r.question === "string" &&
+        Array.isArray(r.choices) &&
+        r.choices.length === 4,
+    )
+    .map((r): QuizQuestion => {
+      const idx = r.choices.indexOf(r.answer);
+      return {
+        q: r.question,
+        options: r.choices,
+        correct: idx >= 0 ? idx : 0,
+        level,
+        type: r.question_type,
+      };
+    })
+    .slice(0, n);
+
+  if (!questions.length) {
+    return { ok: false, error: UNREADABLE_MSG };
+  }
+  return { ok: true, questions };
 }
 
 /** A short tutor reply grounded in the passage + conversation so far. */

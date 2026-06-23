@@ -174,7 +174,12 @@ export function QuizPanel({
                         {picked === q.correct ? "Correct" : "Not quite"} · {q.level}
                       </span>
                       <p style={{ fontSize: 12.5, color: "var(--text2)", lineHeight: 1.6, margin: 0 }}>
-                        {q.why}
+                        {q.why ?? (
+                          <>
+                            The correct answer is{" "}
+                            <strong style={{ color: "var(--text)" }}>{q.options[q.correct]}</strong>.
+                          </>
+                        )}
                       </p>
                     </div>
                   )}

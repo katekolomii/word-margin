@@ -15,11 +15,10 @@ import {
   type TutorMessage,
   type WordSelection,
 } from "@/lib/skills/ai";
+import type { Level } from "@/lib/data/topics";
 
 const SAMPLE =
   "The old trees stood like sentinels, their roots threading deep into the earth. Sunlight filtered through the canopy in narrow beams, catching dust motes suspended in the still air. A wistful silence blanketed the forest floor, broken only by the occasional creak of branches overhead.\n\nFor centuries these trees had witnessed the passage of seasons — each ring of growth a quiet record of drought and flood, of austere winters and abundant springs. They asked nothing and gave everything: shelter, oxygen, the slow accumulation of leaf into soil.\n\nTo stand among them was to feel simultaneously ephemeral and rooted — as though the forest absorbed your smallness and returned it to you as belonging.";
-
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const GENRES = [
   { key: "article", label: "Article", icon: "reading" as const },
   { key: "short", label: "Short story", icon: "bookmark" as const },
@@ -45,8 +44,6 @@ const STEPS: Step[] = [
 function PasteCard({
   draft,
   setDraft,
-  level,
-  setLevel,
   genre,
   setGenre,
   onGenerate,
@@ -54,8 +51,6 @@ function PasteCard({
 }: {
   draft: string;
   setDraft: (s: string) => void;
-  level: string;
-  setLevel: (s: string) => void;
   genre: string | null;
   setGenre: (s: string | null) => void;
   onGenerate: () => void;
@@ -68,27 +63,6 @@ function PasteCard({
       <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "22px 24px", boxShadow: "var(--shadow-sm)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
           <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 21, color: "var(--text)" }}>What would you like to read today?</h2>
-          <div style={{ display: "flex", gap: 4 }}>
-            {LEVELS.map((l) => (
-              <button
-                key={l}
-                onClick={() => setLevel(l)}
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  padding: "5px 10px",
-                  borderRadius: "var(--radius-sm)",
-                  cursor: "pointer",
-                  fontFamily: "var(--font-sans)",
-                  border: ".5px solid " + (level === l ? "var(--violet-border)" : "transparent"),
-                  background: level === l ? "var(--violet-dim)" : "transparent",
-                  color: level === l ? "var(--violet)" : "var(--text3)",
-                }}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div style={{ background: "var(--bg)", border: ".5px solid var(--border2)", borderRadius: "var(--radius-lg)", marginBottom: 16 }}>
@@ -232,12 +206,13 @@ function Passage({
   );
 }
 
-export default function ReadingView() {
+export default function ReadingView({ userLevel }: { userLevel: Level }) {
   const [draft, setDraft] = useState("");
-  const [level, setLevel] = useState("B2");
+  const level = userLevel;
   const [genre, setGenre] = useState<string | null>(null);
   const [session, setSession] = useState<{ text: string } | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [openQ, setOpenQ] = useState(0);
@@ -261,17 +236,29 @@ export default function ReadingView() {
   const current = ["paste", "read", "quiz", "tutor"].indexOf(stage);
 
   async function generate() {
-    const text = (draft.trim() || SAMPLE).trim();
+    const pasted = draft.trim();
+    // Empty box → study the built-in sample. Otherwise require enough real text
+    // to comprehend before spending an AI call.
+    if (pasted && pasted.split(/\s+/).length < 12) {
+      setError("Please paste a longer passage — at least a couple of sentences.");
+      return;
+    }
+    const text = (pasted || SAMPLE).trim();
+    setError(null);
     setGenerating(true);
-    const qs = await makeQuiz(text, level);
+    const result = await makeQuiz(text, level);
+    setGenerating(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
     setSession({ text });
-    setQuestions(qs);
+    setQuestions(result.questions);
     setAnswers({});
     setOpenQ(0);
     setSel(null);
     setSaved([]);
     setMessages([]);
-    setGenerating(false);
     setTimeout(() => {
       const el = document.getElementById("ls-session");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
@@ -336,14 +323,22 @@ export default function ReadingView() {
         <PasteCard
           draft={draft}
           setDraft={setDraft}
-          level={level}
-          setLevel={setLevel}
           genre={genre}
           setGenre={setGenre}
           onGenerate={generate}
           generating={generating}
         />
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, padding: "12px 16px", borderRadius: "var(--radius-lg)", border: ".5px solid var(--rose-border)", background: "var(--rose-dim)", color: "var(--rose)", fontSize: 13.5, lineHeight: 1.5 }}
+        >
+          <Icon name="x" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+          <span>{error}</span>
+        </div>
+      )}
 
       {session && (
         <div id="ls-session" style={{ marginTop: 40 }}>

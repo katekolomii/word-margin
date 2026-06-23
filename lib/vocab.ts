@@ -3,6 +3,13 @@ import { getUser } from "@/lib/firebase/auth";
 
 export type VocabStatus = "mastered" | "new" | "reviewing";
 
+export type VocabSrs = {
+  interval: number;
+  ease: number;
+  repetitions: number;
+  dueAt: string;
+};
+
 export type VocabWord = {
   id: string;
   word: string;
@@ -10,6 +17,7 @@ export type VocabWord = {
   def: string;
   status: VocabStatus;
   level: string;
+  srs?: VocabSrs;
 };
 
 export type VocabResult = {
@@ -49,7 +57,18 @@ type VocabDoc = {
   definition: string;
   status: VocabStatus;
   level: string;
+  srs?: VocabSrs;
 };
+
+function mapSrs(raw: VocabDoc["srs"]): VocabSrs | undefined {
+  if (!raw || typeof raw.dueAt !== "string") return undefined;
+  return {
+    interval: Number(raw.interval) || 0,
+    ease: Number(raw.ease) || 2.5,
+    repetitions: Number(raw.repetitions) || 0,
+    dueAt: raw.dueAt,
+  };
+}
 
 /**
  * Fetch the signed-in user's saved vocabulary for the home page. Falls back to
@@ -82,6 +101,7 @@ export async function getVocabWords(): Promise<VocabResult> {
         def: r.definition,
         status: r.status,
         level: r.level,
+        srs: mapSrs(r.srs),
       };
     });
 

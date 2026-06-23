@@ -5,15 +5,9 @@ import { Icon } from "@/components/skills/Icon";
 import { Stepper, type Step } from "@/components/skills/Stepper";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback } from "@/lib/skills/ai";
+import { topics, type Level } from "@/lib/data/topics";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-const TOPICS = [
-  "Describe your typical morning routine.",
-  "Talk about a book or film that changed how you think.",
-  "Is social media good or bad for society? Explain your view.",
-  "Describe your hometown to someone who has never been there.",
-  "What skill would you most like to learn, and why?",
-];
 const TRANSCRIPT =
   "So, my morning routine. I am usually wake up at seven o'clock and I drink a coffee. After that I am going to the gym for one hour. I think exercise give me energy for the all day, so I try to do it every morning before work.";
 
@@ -35,7 +29,7 @@ const STEPS: Step[] = [
 
 type Phase = "idle" | "recording" | "transcribing";
 
-function Dropdown({ topic, setTopic }: { topic: string; setTopic: (t: string) => void }) {
+function Dropdown({ topic, setTopic, options }: { topic: string; setTopic: (t: string) => void; options: string[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ position: "relative" }}>
@@ -48,7 +42,7 @@ function Dropdown({ topic, setTopic }: { topic: string; setTopic: (t: string) =>
       </button>
       {open && (
         <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 20, background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)", padding: 6 }}>
-          {TOPICS.map((t) => (
+          {options.map((t) => (
             <div
               key={t}
               onClick={() => {
@@ -135,9 +129,10 @@ function Recorder({
   );
 }
 
-export default function SpeakingView() {
+export default function SpeakingView({ userLevel }: { userLevel: Level }) {
+  const topicList = topics.speaking[userLevel];
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useState("B2");
+  const [level, setLevel] = useState(userLevel === "C1/C2" ? "C1" : userLevel);
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [transcript, setTranscript] = useState("");
@@ -186,7 +181,7 @@ export default function SpeakingView() {
       <Stepper steps={STEPS} current={current} />
 
       <div style={LABEL}>Step 1 — Choose a topic</div>
-      <Dropdown topic={topic} setTopic={setTopic} />
+      <Dropdown topic={topic} setTopic={setTopic} options={topicList} />
 
       {topic && (
         <div style={{ marginTop: 24 }}>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { endSession, signIn, signUp, startSession } from "@/lib/firebase/auth";
+import { normalizeLevel } from "@/lib/data/topics";
 
 export type AuthState = { error?: string; message?: string } | null;
 
@@ -38,6 +39,7 @@ export async function signup(
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const level = normalizeLevel(String(formData.get("level") ?? ""));
   if (!email || !password) {
     return { error: "Email and password are required." };
   }
@@ -57,7 +59,7 @@ export async function signup(
       adminDb()
         .collection("profiles")
         .doc(localId)
-        .set({ name: name || email.split("@")[0], level: "B2", createdAt: now }),
+        .set({ name: name || email.split("@")[0], level, createdAt: now }),
       adminDb().collection("learning_stats").doc(localId).set({
         totalTasks: 0,
         totalMinutes: 0,

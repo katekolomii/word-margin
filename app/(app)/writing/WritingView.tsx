@@ -6,15 +6,9 @@ import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback } from "@/lib/skills/ai";
+import { topics, type Level } from "@/lib/data/topics";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-const TOPICS = [
-  "Describe a place that feels like home, and explain why.",
-  "Should remote work replace the traditional office? Argue your view.",
-  "Write about a decision you regret and what it taught you.",
-  "Is it better to be a generalist or a specialist? Defend your position.",
-  "Describe a tradition from your culture to someone who has never seen it.",
-];
 
 const LABEL = {
   fontSize: 11,
@@ -32,7 +26,7 @@ const STEPS: Step[] = [
   { key: "cards", label: "Save cards", icon: "bookmark" },
 ];
 
-function Dropdown({ topic, setTopic }: { topic: string; setTopic: (t: string) => void }) {
+function Dropdown({ topic, setTopic, options }: { topic: string; setTopic: (t: string) => void; options: string[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ position: "relative" }} onClick={(e) => e.stopPropagation()}>
@@ -45,7 +39,7 @@ function Dropdown({ topic, setTopic }: { topic: string; setTopic: (t: string) =>
       </button>
       {open && (
         <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 20, background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)", padding: 6 }}>
-          {TOPICS.map((t) => (
+          {options.map((t) => (
             <div
               key={t}
               onClick={() => {
@@ -69,9 +63,10 @@ function Dropdown({ topic, setTopic }: { topic: string; setTopic: (t: string) =>
   );
 }
 
-export default function WritingView() {
+export default function WritingView({ userLevel }: { userLevel: Level }) {
+  const topicList = topics.writing[userLevel];
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useState("B2");
+  const [level, setLevel] = useState(userLevel === "C1/C2" ? "C1" : userLevel);
   const [text, setText] = useState("");
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
@@ -106,7 +101,7 @@ export default function WritingView() {
       <Stepper steps={STEPS} current={current} />
 
       <div style={LABEL}>Step 1 — Choose a topic</div>
-      <Dropdown topic={topic} setTopic={setTopic} />
+      <Dropdown topic={topic} setTopic={setTopic} options={topicList} />
 
       {topic && (
         <div style={{ marginTop: 24 }}>

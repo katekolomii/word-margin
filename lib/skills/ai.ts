@@ -61,12 +61,20 @@ export type WritingFeedback = {
   what_you_nailed: string[];
 };
 
+type AiTask = "lookup" | "tutor" | "quiz" | "writing";
+
+type AiRequest = {
+  prompt: string;
+  task: AiTask;
+  cacheKey?: string;
+};
+
 /** POST a prompt to the server AI route. Throws when AI is unavailable. */
-async function claudeComplete(prompt: string): Promise<string> {
+async function aiComplete({ prompt, task, cacheKey }: AiRequest): Promise<string> {
   const res = await fetch("/api/ai/complete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt, task, cacheKey }),
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
@@ -77,9 +85,9 @@ async function claudeComplete(prompt: string): Promise<string> {
   return data.text;
 }
 
-async function aiJSON<T>(prompt: string, fallback: T): Promise<T> {
+async function aiJSON<T>(request: AiRequest, fallback: T): Promise<T> {
   try {
-    const raw = await claudeComplete(prompt);
+    const raw = await aiComplete(request);
     return JSON.parse(
       raw
         .trim()
@@ -89,6 +97,12 @@ async function aiJSON<T>(prompt: string, fallback: T): Promise<T> {
   } catch {
     return fallback;
   }
+}
+
+const wordLookupCache = new Map<string, WordData>();
+
+function wordCacheKey(word: string, sentence: string): string {
+  return `${word.toLowerCase()}\0${sentence}`;
 }
 
 // ── Reading / Listening ──────────────────────────────────────────────────────
@@ -104,17 +118,27 @@ export const FALLBACK_QUIZ: QuizQuestion[] = [
 /** Dictionary entry for a word, in context. */
 export async function lookupWord(word: string, sentence: string): Promise<WordData> {
   const clean = word.replace(/[^A-Za-z'-]/g, "");
+  const cacheKey = wordCacheKey(clean, sentence);
+  const hit = wordLookupCache.get(cacheKey);
+  if (hit) return hit;
+
   const fb: WordData = {
     pos: "",
     phonetic: "",
     definition: "Definition unavailable offline.",
     example: sentence,
   };
-  return aiJSON<WordData>(
-    `Dictionary entry for the word "${clean}" as used in: "${sentence}". Reply ONLY minified JSON: ` +
-      `{"pos":"part of speech, one word uppercase","phonetic":"IPA in slashes","definition":"one clear gloss","example":"a short example sentence using the word"}.`,
+  const data = await aiJSON<WordData>(
+    {
+      task: "lookup",
+      prompt:
+        `Dictionary entry for the word "${clean}" as used in: "${sentence}". Reply ONLY minified JSON: ` +
+        `{"pos":"part of speech, one word uppercase","phonetic":"IPA in slashes","definition":"one clear gloss","example":"a short example sentence using the word"}.`,
+    },
     fb,
   );
+  wordLookupCache.set(cacheKey, data);
+  return data;
 }
 
 type RawQuizItem = {
@@ -196,7 +220,17 @@ export type QuizResult =
   | { ok: false; error: string };
 
 const UNREADABLE_MSG =
-  "This doesn't look like a readable passage. Paste real text -- a few sentences or more -- to study.";
+  "This doesn't look like a readable passage. Paste real text -- a few sentences or more — to study.";
+
+async function quizCacheKey(text: string, level: string, n: number): Promise<string> {
+  const payload = `${level}\0${n}\0${text}`;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+  const hex = Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
+  return `quiz:${hex}`;
+}
 
 /**
  * Multiple-choice comprehension questions about a passage, scoped to the level.
@@ -211,7 +245,11 @@ export async function makeQuiz(
 ): Promise<QuizResult> {
   let raw: string;
   try {
-    raw = await claudeComplete(quizPrompt(n, level, text));
+    raw = await aiComplete({
+      task: "quiz",
+      prompt: quizPrompt(n, level, text),
+      cacheKey: await quizCacheKey(text, level, n),
+    });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (/rate limit|quota|tokens per day|TPD|429/i.test(msg)) {
@@ -275,11 +313,17 @@ export async function askTutor(
     const convo = history
       .map((m) => `${m.role === "user" ? "Learner" : "Tutor"}: ${m.text}`)
       .join("\n");
+    const includePassage = history.length === 0;
+    const passageBlock = includePassage
+      ? `PASSAGE:\n${text}\n\n`
+      : "Continue helping the learner about the same passage as before.\n\n";
     return (
-      await claudeComplete(
-        `You are a warm, precise language tutor helping a B2 English learner understand a passage. ` +
-          `Answer in 2-4 sentences, concrete and encouraging.\n\nPASSAGE:\n${text}\n\n${convo}\nLearner: ${q}\nTutor:`,
-      )
+      await aiComplete({
+        task: "tutor",
+        prompt:
+          `You are a warm, precise language tutor helping a B2 English learner understand a passage. ` +
+          `Answer in 2-4 sentences, concrete and encouraging.\n\n${passageBlock}${convo}\nLearner: ${q}\nTutor:`,
+      })
     ).trim();
   } catch {
     return "I can give a fuller answer when connected, but in short: look at how the word's connotations interact with the surrounding imagery -- that contrast usually carries the author's intent.";
@@ -323,8 +367,10 @@ export async function checkWriting(
   level: string,
 ): Promise<WritingFeedback> {
   try {
-    const raw = await claudeComplete(
-      `You are a warm, honest writing tutor grading a ${level} English learner's response to: "${topic}".\n\n` +
+    const raw = await aiComplete({
+      task: "writing",
+      prompt:
+        `You are a warm, honest writing tutor grading a ${level} English learner's response to: "${topic}".\n\n` +
         `Assess everything and give real feedback like you're talking to the student:\n` +
         `1. GRAMMAR ACCURACY (every mistake at this level)\n` +
         `2. VOCABULARY (word choice, whether it fits the message)\n` +
@@ -332,7 +378,7 @@ export async function checkWriting(
         `Reply ONLY as minified JSON with no extra text:\n` +
         `{"score":0-100,"message":"one warm, genuine sentence to the student","grammar":[{"mistake":"exact phrase from their text","correction":"what it should be","why":"short reason"}],"vocabulary":[{"word_or_phrase":"what they used","feedback":"why this doesn't quite work","try_instead":"better option","why":"short reason"}],"flow":{"big_picture":"Does their argument or story make sense start to finish? Are the main ideas clear?","what_works":"What connections between ideas are strong","where_you_lose_me":[{"location":"which part / which paragraph","problem":"what breaks the flow here","how_to_fix":"specific way to fix it"}],"transitions":"Do they move smoothly between ideas, or does it feel choppy?","paragraph_level":"How well do the paragraphs stick to one idea and build on each other?","reader_experience":"Where did you get confused or have to reread? What would make it clearer?"},"what_you_nailed":["what they did really well"]}\n\n` +
         `TEXT:\n${text}`,
-    );
+    });
     const j = JSON.parse(
       raw
         .trim()

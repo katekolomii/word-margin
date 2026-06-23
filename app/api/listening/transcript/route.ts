@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
+import {
+  getCachedTranscript,
+  setCachedTranscript,
+  type TranscriptLine,
+} from "@/lib/listening/transcript-cache";
 import { getUser } from "@/lib/firebase/auth";
 import { isFirebaseConfigured } from "@/lib/firebase/admin";
+import { checkTranscriptRateLimit } from "@/lib/rate-limit";
 
 /**
  * Resolves a YouTube video's transcript into timestamped lines for the Listening
@@ -17,7 +23,7 @@ import { isFirebaseConfigured } from "@/lib/firebase/admin";
  * requires the video owner's OAuth, so it can't read arbitrary public videos.
  */
 
-export type TranscriptLine = { t: number; s: string };
+type Transcript = { lines: TranscriptLine[]; duration: number };
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
@@ -85,7 +91,6 @@ async function getTitle(videoId: string): Promise<string> {
   }
 }
 
-type Transcript = { lines: TranscriptLine[]; duration: number };
 
 /** Provider 1 — Supadata hosted transcript API. */
 async function viaSupadata(videoId: string, apiKey: string): Promise<Transcript> {
@@ -234,29 +239,58 @@ async function handle(request: Request) {
     );
   }
 
+  const cached = await getCachedTranscript(videoId);
+  if (cached) {
+    return NextResponse.json({
+      videoId,
+      title: cached.title,
+      lines: cached.lines,
+      duration: cached.duration,
+      cached: true,
+    });
+  }
+
+  if (user) {
+    const limit = await checkTranscriptRateLimit(user.uid);
+    if (!limit.ok) {
+      return NextResponse.json({ error: limit.message }, { status: 429 });
+    }
+  }
+
   const supadataKey = process.env.SUPADATA_API_KEY;
-  const providers: Array<() => Promise<Transcript>> = [];
-  if (supadataKey) providers.push(() => viaSupadata(videoId, supadataKey));
-  providers.push(() => viaScrape(videoId));
+  const providers: Array<{ name: "supadata" | "scrape"; run: () => Promise<Transcript> }> = [];
+  if (supadataKey) {
+    providers.push({ name: "supadata", run: () => viaSupadata(videoId, supadataKey) });
+  }
+  providers.push({ name: "scrape", run: () => viaScrape(videoId) });
 
   let transcript: Transcript | null = null;
+  let provider: "supadata" | "scrape" | null = null;
   let lastErr: unknown = null;
-  for (const run of providers) {
+  for (const p of providers) {
     try {
-      transcript = await run();
+      transcript = await p.run();
+      provider = p.name;
       break;
     } catch (e) {
       lastErr = e;
     }
   }
 
-  if (!transcript) {
+  if (!transcript || !provider) {
     const msg =
       lastErr instanceof Error ? lastErr.message : "Couldn't fetch that transcript.";
     return NextResponse.json({ error: msg }, { status: 502 });
   }
 
   const title = await getTitle(videoId);
+  await setCachedTranscript(videoId, {
+    lines: transcript.lines,
+    duration: transcript.duration,
+    title,
+    provider,
+  });
+
   return NextResponse.json({
     videoId,
     title,

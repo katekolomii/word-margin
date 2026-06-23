@@ -53,11 +53,28 @@ function getAdminApp(): App {
       credential: cert({
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        // Stored in .env with literal "\n"; turn them into real newlines.
-        privateKey: process.env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, "\n"),
+        privateKey: parsePrivateKey(process.env.FIREBASE_PRIVATE_KEY),
       }),
     });
   return cached;
+}
+
+/**
+ * Normalize the service-account private key across hosting environments.
+ * Vercel (and some shells) can store the value with its wrapping quotes left
+ * literal, which prepends a `"` to the PEM header and makes OpenSSL fail with
+ * `DECODER routines::unsupported`. Strip wrapping quotes, then turn escaped
+ * "\n" sequences into real newlines (no-op if the key is already multiline).
+ */
+function parsePrivateKey(raw: string | undefined): string {
+  let key = (raw ?? "").trim();
+  if (
+    (key.startsWith('"') && key.endsWith('"')) ||
+    (key.startsWith("'") && key.endsWith("'"))
+  ) {
+    key = key.slice(1, -1);
+  }
+  return key.replace(/\\n/g, "\n");
 }
 
 export function adminAuth(): Auth {

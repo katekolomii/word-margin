@@ -362,7 +362,6 @@ export default function ListeningView() {
 
   function answer(qi: number, oi: number) {
     setAnswers((a) => ({ ...a, [qi]: oi }));
-    setTimeout(() => setOpenQ(qi + 1 < total ? qi + 1 : qi), 350);
   }
 
   useEffect(() => {
@@ -388,7 +387,7 @@ export default function ListeningView() {
 
   return (
     <main
-      style={{ margin: "0 auto", width: "100%", maxWidth: 1200, padding: "40px 48px 132px" }}
+      style={{ margin: "0 auto", width: "100%", maxWidth: 1100, padding: "40px 48px 132px" }}
       onClick={() => setSel(null)}
     >
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Listening</div>

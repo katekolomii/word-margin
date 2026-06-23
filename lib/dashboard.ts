@@ -30,13 +30,13 @@ const FALLBACK_STATS: DashboardStats = {
 
 const FALLBACK_WEEKLY: WeeklyActivity = {
   bars: [
-    { day: "Mon", height: 52, color: "violet" },
-    { day: "Tue", height: 78, color: "cobalt" },
-    { day: "Wed", height: 24, color: "dim" },
-    { day: "Thu", height: 62, color: "rose" },
+    { day: "Mon", height: 52, color: "cobalt" },
+    { day: "Tue", height: 78, color: "violet" },
+    { day: "Wed", height: 24, color: "cobalt" },
+    { day: "Thu", height: 62, color: "violet" },
     { day: "Fri", height: 68, color: "violet" },
-    { day: "Sat", height: 82, color: "cobalt" },
-    { day: "Sun", height: 14, color: "dim" },
+    { day: "Sat", height: 82, color: "violet" },
+    { day: "Sun", height: 0,  color: "dim" },
   ],
   percentComplete: 64,
   rangeLabel: "May 27 – Jun 3",
@@ -44,8 +44,12 @@ const FALLBACK_WEEKLY: WeeklyActivity = {
 
 /** Bar height in px for the 90px chart; max value maps to ~82px. */
 const MAX_BAR_PX = 82;
-/** Rolling palette so each weekday gets a distinct accent. */
-const BAR_PALETTE: BarColor[] = ["violet", "cobalt", "dim", "rose"];
+
+/** dim = no activity, cobalt = light day (<50% of week's peak), violet = strong day. */
+function activityColor(minutes: number, max: number): BarColor {
+  if (minutes === 0) return "dim";
+  return minutes / max >= 0.5 ? "violet" : "cobalt";
+}
 
 function isoDaysAgo(n: number): string {
   const d = new Date();
@@ -133,15 +137,11 @@ export async function getWeeklyActivity(): Promise<WeeklyActivity> {
       timeZone: "UTC",
     });
 
-    const bars: WeeklyBar[] = days.map((d, i) => {
-      const color: BarColor =
-        d.minutes === 0 ? "dim" : BAR_PALETTE[i % BAR_PALETTE.length];
-      return {
-        day: weekdayFmt.format(formatUtcDate(d.day)),
-        height: Math.round((d.minutes / max) * MAX_BAR_PX),
-        color,
-      };
-    });
+    const bars: WeeklyBar[] = days.map((d) => ({
+      day: weekdayFmt.format(formatUtcDate(d.day)),
+      height: Math.round((d.minutes / max) * MAX_BAR_PX),
+      color: activityColor(d.minutes, max),
+    }));
 
     const totalMinutes = days.reduce((sum, d) => sum + d.minutes, 0);
     const goal =

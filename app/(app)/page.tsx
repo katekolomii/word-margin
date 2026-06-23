@@ -45,7 +45,7 @@ const quickNav: {
 }[] = [
   { name: "Reading", sub: "Paste any text", icon: ReadingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet", href: "/reading" },
   { name: "Listening", sub: "Drop a YouTube URL", icon: ListeningIcon, iconBg: "bg-cobalt-dim", iconColor: "text-cobalt", href: "/listening" },
-  { name: "Writing", sub: "Pick a topic, start writing", icon: WritingIcon, iconBg: "bg-[rgba(74,61,158,.2)]", iconColor: "text-violet", href: "/writing" },
+  { name: "Writing", sub: "Pick a topic, start writing", icon: WritingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet", href: "/writing" },
   { name: "Speaking", sub: "Record + AI feedback", icon: SpeakingIcon, iconBg: "bg-rose-dim", iconColor: "text-rose", href: "/speaking" },
 ];
 
@@ -209,7 +209,6 @@ export default async function HomePage() {
         ))}
       </div>
 
-      <div className="h-20" />
     </main>
   );
 }

@@ -308,7 +308,7 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
 
   return (
     <main
-      style={{ margin: "0 auto", width: "100%", maxWidth: 1200, padding: "40px 48px 132px" }}
+      style={{ margin: "0 auto", width: "100%", maxWidth: 1100, padding: "40px 48px 132px" }}
       onClick={() => setSel(null)}
     >
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Reading</div>

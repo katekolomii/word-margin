@@ -1,6 +1,6 @@
 // Client-side AI helpers for the skill screens. Each calls the server route
 // /api/ai/complete and degrades to a deterministic fallback when AI isn't
-// configured (no provider key) or the call fails — so every screen works out of
+// configured (no provider key) or the call fails -- so every screen works out of
 // the box and lights up real AI the moment a GROQ_API_KEY (or ANTHROPIC_API_KEY)
 // is added.
 
@@ -32,10 +32,33 @@ export type TutorMessage = { role: "tutor" | "user"; text: string };
 
 export type Correction = { mistake: string; correction: string; why: string };
 
+export type VocabNote = {
+  word_or_phrase: string;
+  feedback: string;
+  try_instead: string;
+  why: string;
+};
+
+export type FlowIssue = {
+  location: string;
+  problem: string;
+  how_to_fix: string;
+};
+
 export type WritingFeedback = {
   score: number;
-  summary: string;
-  corrections: Correction[];
+  message: string;
+  grammar: Correction[];
+  vocabulary: VocabNote[];
+  flow: {
+    big_picture: string;
+    what_works: string;
+    where_you_lose_me: FlowIssue[];
+    transitions: string;
+    paragraph_level: string;
+    reader_experience: string;
+  };
+  what_you_nailed: string[];
 };
 
 /** POST a prompt to the server AI route. Throws when AI is unavailable. */
@@ -68,11 +91,11 @@ async function aiJSON<T>(prompt: string, fallback: T): Promise<T> {
 // ── Reading / Listening ──────────────────────────────────────────────────────
 
 export const FALLBACK_QUIZ: QuizQuestion[] = [
-  { q: "What mood does the opening create?", options: ["Tense and fearful", "Calm and reverent", "Chaotic and loud", "Cold and hostile"], correct: 1, level: "B2", why: "The “wistful silence” and gentle imagery establish a calm, reverent tone." },
-  { q: "What literary device is “each ring of growth a quiet record”?", options: ["Personification", "Metaphor", "Simile", "Alliteration"], correct: 1, level: "B2", why: "Attributing a documentary function to a physical object is metaphor." },
-  { q: "What does the narrator feel in the forest?", options: ["Bored", "Both fleeting and rooted", "Afraid", "Triumphant"], correct: 1, level: "B2", why: "The text says one feels “simultaneously ephemeral and rooted.”" },
-  { q: "Why pair “ephemeral” and “rooted”?", options: ["For rhyme", "To create deliberate tension", "By accident", "To list features"], correct: 1, level: "C1", why: "The contrast between fleeting and permanent creates a deliberate tension." },
-  { q: "Which word best describes the trees’ role?", options: ["Indifferent", "Witnesses", "Intruders", "Decorations"], correct: 1, level: "B2", why: "The trees “had witnessed the passage of seasons” — patient witnesses." },
+  { q: "What mood does the opening create?", options: ["Tense and fearful", "Calm and reverent", "Chaotic and loud", "Cold and hostile"], correct: 1, level: "B2", why: 'The "wistful silence" and gentle imagery establish a calm, reverent tone.' },
+  { q: 'What literary device is "each ring of growth a quiet record"?', options: ["Personification", "Metaphor", "Simile", "Alliteration"], correct: 1, level: "B2", why: "Attributing a documentary function to a physical object is metaphor." },
+  { q: "What does the narrator feel in the forest?", options: ["Bored", "Both fleeting and rooted", "Afraid", "Triumphant"], correct: 1, level: "B2", why: 'The text says one feels "simultaneously ephemeral and rooted."' },
+  { q: 'Why pair "ephemeral" and "rooted"?', options: ["For rhyme", "To create deliberate tension", "By accident", "To list features"], correct: 1, level: "C1", why: "The contrast between fleeting and permanent creates a deliberate tension." },
+  { q: "Which word best describes the trees' role?", options: ["Indifferent", "Witnesses", "Intruders", "Decorations"], correct: 1, level: "B2", why: 'The trees "had witnessed the passage of seasons" -- patient witnesses.' },
 ];
 
 /** Dictionary entry for a word, in context. */
@@ -107,7 +130,7 @@ Your task is to generate comprehension questions based ONLY on information expli
 
 Generate ${n} multiple-choice questions appropriate for CEFR level ${level}.
 
-FIRST, decide whether the text is a coherent, readable passage. If it is NOT — for example random or nonsensical words, gibberish, keyboard mashing, a list of unrelated tokens, repeated characters, or something too short or fragmentary to comprehend — do NOT invent questions. Return ONLY this exact JSON object and nothing else: {"error":"unreadable"}
+FIRST, decide whether the text is a coherent, readable passage. If it is NOT -- for example random or nonsensical words, gibberish, keyboard mashing, a list of unrelated tokens, repeated characters, or something too short or fragmentary to comprehend -- do NOT invent questions. Return ONLY this exact JSON object and nothing else: {"error":"unreadable"}
 
 Rules
 
@@ -119,13 +142,13 @@ Rules
 - Avoid repeating the same information across multiple questions.
 - Prioritize the most important information in the text.
 - Questions should sound natural and conversational, as if asked by a language tutor.
-- Paraphrase every question — do NOT copy phrases, clauses, or distinctive wording verbatim from the text. Rephrase the idea in your own words so the learner has to understand the meaning rather than pattern-match identical strings. (This applies to the question text only; the answer field must still faithfully reflect what the text states, as required below.)
-- The LANGUAGE of each question must match the target CEFR level — not just its content. A C1 question can ask about a simple fact, but it should still be phrased with C1-level sentence complexity and vocabulary; an A1 question must never contain subordinate clauses, idioms, or low-frequency words, even if testing a complex cause-effect relationship.
-- The answer field must be a direct paraphrase or quote of what the text states — never inferred, elaborated, or supplemented with outside information. If the text states something approximately, the answer should preserve that same level of certainty (don't convert "seemed tired" into "was tired").
+- Paraphrase every question -- do NOT copy phrases, clauses, or distinctive wording verbatim from the text. Rephrase the idea in your own words so the learner has to understand the meaning rather than pattern-match identical strings. (This applies to the question text only; the answer field must still faithfully reflect what the text states, as required below.)
+- The LANGUAGE of each question must match the target CEFR level -- not just its content. A C1 question can ask about a simple fact, but it should still be phrased with C1-level sentence complexity and vocabulary; an A1 question must never contain subordinate clauses, idioms, or low-frequency words, even if testing a complex cause-effect relationship.
+- The answer field must be a direct paraphrase or quote of what the text states -- never inferred, elaborated, or supplemented with outside information. If the text states something approximately, the answer should preserve that same level of certainty (don't convert "seemed tired" into "was tired").
 - Each question must have exactly 4 choices: one correct answer and three distractors.
-- Distractors must be plausible but clearly wrong once the text is understood correctly — never trivially absurd, never technically also true, and never something the text doesn't mention at all (invented distractors that require outside knowledge to rule out are not allowed).
+- Distractors must be plausible but clearly wrong once the text is understood correctly -- never trivially absurd, never technically also true, and never something the text doesn't mention at all (invented distractors that require outside knowledge to rule out are not allowed).
 - Good distractor sources, in order of preference: (a) a different but real detail from the text that doesn't answer this specific question, (b) a common misreading of the text (e.g. swapping who did what, reversing a cause and effect, picking the wrong time/place mentioned nearby), (c) the opposite of the correct answer. Use at most one opposite-style distractor per question set.
-- Shuffle the position of the correct answer across questions — do not always place it first or in the same slot.
+- Shuffle the position of the correct answer across questions -- do not always place it first or in the same slot.
 
 question_type values: one of fact, person, place, action, event, description, cause_effect, sequence, main_idea, inference. (inference is only valid for B1+.)
 
@@ -138,7 +161,7 @@ Focus on information that is important for understanding the text. Avoid questio
 
 Explanation rules (the "explanation" field)
 - Write 2–3 sentences that teach the learner something, not just confirm the answer.
-- Always quote or closely paraphrase the specific part of the text that supports the answer — use the phrasing "The text says…" or "According to the passage…" to anchor the reasoning.
+- Always quote or closely paraphrase the specific part of the text that supports the answer -- use the phrasing "The text says…" or "According to the passage…" to anchor the reasoning.
 - Then explain WHY that part of the text makes this answer correct and the distractors wrong. For cause-effect or inference questions, show the reasoning chain step by step.
 - Never open with "The correct answer is…" or restate the answer choice verbatim as the first sentence.
 - Keep language at ${level} level so the learner can follow the explanation.
@@ -146,7 +169,7 @@ Explanation rules (the "explanation" field)
 Before returning the JSON, silently verify: every answer is directly supported by the text; no two questions test the same piece of information; question language complexity matches ${level}; no question_type is inference if ${level} is A1 or A2; no metaphor/symbolism/theme/author's-purpose/vocabulary-definition questions; question count equals exactly ${n}; every question has exactly 4 choices and the answer exactly matches one of them; no distractor is technically also correct or requires outside knowledge to eliminate; the correct answer's position is varied across questions; every explanation cites the text and explains the reasoning. If any check fails, revise before returning output.
 
 Return ONLY a valid JSON array, with no preamble, no explanation, and no markdown code fences. Each element must have exactly these five fields:
-[{"question":"string","choices":["string","string","string","string"],"answer":"string — must exactly match one of the four strings in choices","question_type":"one of the values listed above","explanation":"2–3 sentences: cite the text, then explain the reasoning"}]
+[{"question":"string","choices":["string","string","string","string"],"answer":"string -- must exactly match one of the four strings in choices","question_type":"one of the values listed above","explanation":"2–3 sentences: cite the text, then explain the reasoning"}]
 
 TEXT:
 ${text}`;
@@ -157,7 +180,7 @@ export type QuizResult =
   | { ok: false; error: string };
 
 const UNREADABLE_MSG =
-  "This doesn't look like a readable passage. Paste real text — a few sentences or more — to study.";
+  "This doesn't look like a readable passage. Paste real text -- a few sentences or more -- to study.";
 
 /**
  * Multiple-choice comprehension questions about a passage, scoped to the level.
@@ -236,7 +259,7 @@ export async function askTutor(
       )
     ).trim();
   } catch {
-    return "I can give a fuller answer when connected, but in short: look at how the word's connotations interact with the surrounding imagery — that contrast usually carries the author's intent.";
+    return "I can give a fuller answer when connected, but in short: look at how the word's connotations interact with the surrounding imagery -- that contrast usually carries the author's intent.";
   }
 }
 
@@ -244,12 +267,30 @@ export async function askTutor(
 
 export const FALLBACK_FEEDBACK: WritingFeedback = {
   score: 78,
-  summary: "Clear ideas and good range — a few tense and article slips to tidy up.",
-  corrections: [
-    { mistake: "I am living here since five years", correction: "I have lived here for five years", why: "Duration up to now uses the present perfect, and “for” marks a length of time." },
-    { mistake: "It depends of the weather", correction: "It depends on the weather", why: "The verb “depend” takes the preposition “on”, not “of”." },
-    { mistake: "informations about the city", correction: "information about the city", why: "“Information” is uncountable, so it has no plural “-s”." },
+  message: "You have clear ideas and a real voice here -- just a few grammar patterns to tighten up.",
+  grammar: [
+    { mistake: "I am living here since five years", correction: "I have lived here for five years", why: 'Use present perfect for duration up to now; "for" marks a length of time.' },
+    { mistake: "It depends of the weather", correction: "It depends on the weather", why: '"Depend" always takes "on", not "of".' },
+    { mistake: "informations about the city", correction: "information about the city", why: '"Information" is uncountable -- no plural "-s".' },
   ],
+  vocabulary: [
+    { word_or_phrase: "very good", feedback: "too vague -- it tells me nothing specific", try_instead: "excellent / remarkable / impressive", why: "Precise adjectives show stronger range at B1+ level." },
+  ],
+  flow: {
+    big_picture: "The main idea is clear and you stick to the topic throughout. The argument holds together but feels more like a list of points than a developed line of thought.",
+    what_works: "Your opening sentence sets the scene well, and your examples are relevant and concrete.",
+    where_you_lose_me: [
+      {
+        location: "Second paragraph",
+        problem: "The jump from your first point to the second feels abrupt -- there is no signal that you are shifting to a related but different idea.",
+        how_to_fix: 'Add a short transition sentence that connects the two ideas, e.g. "This also means that..." or "Another consequence of this is..."',
+      },
+    ],
+    transitions: "Most sentences stand alone rather than connecting back to the previous one. Try using words like \"however\", \"as a result\", or \"building on this\" to show how your ideas relate.",
+    paragraph_level: "Each paragraph has one central idea, which is good. They could build on each other more -- right now they feel like separate points rather than a developing argument.",
+    reader_experience: "I had to reread the final paragraph to understand how it connected to your opening. A concluding sentence that echoes your introduction would make the whole piece feel more complete.",
+  },
+  what_you_nailed: ["Consistent focus on the topic", "Good use of concrete examples", "Natural, readable sentences"],
 };
 
 /** Grade a learner's writing/transcript and return corrections. */
@@ -260,8 +301,14 @@ export async function checkWriting(
 ): Promise<WritingFeedback> {
   try {
     const raw = await claudeComplete(
-      `You are an encouraging writing tutor grading a ${level} English learner's response to: "${topic}". ` +
-        `Assess grammar accuracy. Reply ONLY minified JSON: {"score":0-100,"summary":"one warm sentence","corrections":[{"mistake":"the exact wrong phrase from their text","correction":"the corrected phrase","why":"one short reason"}]} with up to 4 corrections (fewer if the writing is clean).\n\nTEXT:\n${text}`,
+      `You are a warm, honest writing tutor grading a ${level} English learner's response to: "${topic}".\n\n` +
+        `Assess everything and give real feedback like you're talking to the student:\n` +
+        `1. GRAMMAR ACCURACY (every mistake at this level)\n` +
+        `2. VOCABULARY (word choice, whether it fits the message)\n` +
+        `3. FLOW AND COHERENCE (how the ideas connect, build, and land)\n\n` +
+        `Reply ONLY as minified JSON with no extra text:\n` +
+        `{"score":0-100,"message":"one warm, genuine sentence to the student","grammar":[{"mistake":"exact phrase from their text","correction":"what it should be","why":"short reason"}],"vocabulary":[{"word_or_phrase":"what they used","feedback":"why this doesn't quite work","try_instead":"better option","why":"short reason"}],"flow":{"big_picture":"Does their argument or story make sense start to finish? Are the main ideas clear?","what_works":"What connections between ideas are strong","where_you_lose_me":[{"location":"which part / which paragraph","problem":"what breaks the flow here","how_to_fix":"specific way to fix it"}],"transitions":"Do they move smoothly between ideas, or does it feel choppy?","paragraph_level":"How well do the paragraphs stick to one idea and build on each other?","reader_experience":"Where did you get confused or have to reread? What would make it clearer?"},"what_you_nailed":["what they did really well"]}\n\n` +
+        `TEXT:\n${text}`,
     );
     const j = JSON.parse(
       raw
@@ -269,7 +316,7 @@ export async function checkWriting(
         .replace(/^```json?/i, "")
         .replace(/```$/, ""),
     ) as WritingFeedback;
-    if (typeof j.score === "number" && Array.isArray(j.corrections)) return j;
+    if (typeof j.score === "number" && Array.isArray(j.grammar)) return j;
     throw new Error("bad shape");
   } catch {
     return FALLBACK_FEEDBACK;

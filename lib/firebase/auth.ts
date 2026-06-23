@@ -41,6 +41,14 @@ export async function getUser(): Promise<AuthUser | null> {
 
 const IDENTITY_TOOLKIT = "https://identitytoolkit.googleapis.com/v1/accounts";
 
+function identityToolkitBase(): string {
+  const host = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  if (host) {
+    return `http://${host}/identitytoolkit.googleapis.com/v1/accounts`;
+  }
+  return IDENTITY_TOOLKIT;
+}
+
 function apiKey(): string {
   const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!key) throw new Error("NEXT_PUBLIC_FIREBASE_API_KEY is not set.");
@@ -75,7 +83,7 @@ async function identityToolkit(
   email: string,
   password: string,
 ): Promise<IdpResponse> {
-  const res = await fetch(`${IDENTITY_TOOLKIT}:${action}?key=${apiKey()}`, {
+  const res = await fetch(`${identityToolkitBase()}:${action}?key=${apiKey()}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, returnSecureToken: true }),

@@ -149,38 +149,62 @@ export function QuizPanel({
                     })}
                   </div>
                   {answeredQ && (
-                    <div
-                      className="anim-fade-up"
-                      style={{
-                        marginTop: 12,
-                        background: "var(--bg)",
-                        border: ".5px solid var(--border2)",
-                        borderRadius: "var(--radius-md)",
-                        padding: "12px 14px",
-                      }}
-                    >
-                      <span
+                    <div className="anim-fade-up">
+                      <div
                         style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 5,
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          color: picked === q.correct ? "var(--green)" : "var(--rose)",
-                          marginBottom: 6,
+                          marginTop: 12,
+                          background: "var(--bg)",
+                          border: ".5px solid var(--border2)",
+                          borderRadius: "var(--radius-md)",
+                          padding: "12px 14px",
                         }}
                       >
-                        <Icon name={picked === q.correct ? "check" : "x"} size={13} />{" "}
-                        {picked === q.correct ? "Correct" : "Not quite"} · {q.level}
-                      </span>
-                      <p style={{ fontSize: 12.5, color: "var(--text2)", lineHeight: 1.6, margin: 0 }}>
-                        {q.why ?? (
-                          <>
-                            The correct answer is{" "}
-                            <strong style={{ color: "var(--text)" }}>{q.options[q.correct]}</strong>.
-                          </>
-                        )}
-                      </p>
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            color: picked === q.correct ? "var(--green)" : "var(--rose)",
+                            marginBottom: 6,
+                          }}
+                        >
+                          <Icon name={picked === q.correct ? "check" : "x"} size={13} />{" "}
+                          {picked === q.correct ? "Correct" : "Not quite"} · {q.level}
+                        </span>
+                        <p style={{ fontSize: 12.5, color: "var(--text2)", lineHeight: 1.6, margin: 0 }}>
+                          {q.why ?? (
+                            <>
+                              Look back at the passage — it directly states that{" "}
+                              <strong style={{ color: "var(--text)" }}>{q.options[q.correct]}</strong>.
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      {qi + 1 < questions.length && (
+                        <button
+                          onClick={() => setOpen(qi + 1)}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                            marginTop: 10,
+                            marginLeft: "auto",
+                            padding: "8px 14px",
+                            borderRadius: "var(--radius-full)",
+                            border: ".5px solid var(--violet-border)",
+                            background: "var(--violet-dim)",
+                            color: "var(--violet)",
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            fontFamily: "var(--font-sans)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Next <Icon name="chevronRight" size={13} />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

@@ -96,6 +96,7 @@ type RawQuizItem = {
   choices: string[];
   answer: string;
   question_type: string;
+  explanation: string;
 };
 
 /** The reading-comprehension question-generation prompt (multiple choice). */
@@ -135,10 +136,17 @@ Level guidance
 
 Focus on information that is important for understanding the text. Avoid questions about minor details unless the text is very short. Prefer questions that help the learner understand: what happened, why it happened, who was involved, what changed, what the outcome was. A learner who answers all questions correctly should understand the text's core message.
 
-Before returning the JSON, silently verify: every answer is directly supported by the text; no two questions test the same piece of information; question language complexity matches ${level}; no question_type is inference if ${level} is A1 or A2; no metaphor/symbolism/theme/author's-purpose/vocabulary-definition questions; question count equals exactly ${n}; every question has exactly 4 choices and the answer exactly matches one of them; no distractor is technically also correct or requires outside knowledge to eliminate; the correct answer's position is varied across questions. If any check fails, revise before returning output.
+Explanation rules (the "explanation" field)
+- Write 2–3 sentences that teach the learner something, not just confirm the answer.
+- Always quote or closely paraphrase the specific part of the text that supports the answer — use the phrasing "The text says…" or "According to the passage…" to anchor the reasoning.
+- Then explain WHY that part of the text makes this answer correct and the distractors wrong. For cause-effect or inference questions, show the reasoning chain step by step.
+- Never open with "The correct answer is…" or restate the answer choice verbatim as the first sentence.
+- Keep language at ${level} level so the learner can follow the explanation.
 
-Return ONLY a valid JSON array, with no preamble, no explanation, and no markdown code fences. Each element must have exactly these four fields:
-[{"question":"string","choices":["string","string","string","string"],"answer":"string — must exactly match one of the four strings in choices","question_type":"one of the values listed above"}]
+Before returning the JSON, silently verify: every answer is directly supported by the text; no two questions test the same piece of information; question language complexity matches ${level}; no question_type is inference if ${level} is A1 or A2; no metaphor/symbolism/theme/author's-purpose/vocabulary-definition questions; question count equals exactly ${n}; every question has exactly 4 choices and the answer exactly matches one of them; no distractor is technically also correct or requires outside knowledge to eliminate; the correct answer's position is varied across questions; every explanation cites the text and explains the reasoning. If any check fails, revise before returning output.
+
+Return ONLY a valid JSON array, with no preamble, no explanation, and no markdown code fences. Each element must have exactly these five fields:
+[{"question":"string","choices":["string","string","string","string"],"answer":"string — must exactly match one of the four strings in choices","question_type":"one of the values listed above","explanation":"2–3 sentences: cite the text, then explain the reasoning"}]
 
 TEXT:
 ${text}`;
@@ -200,6 +208,7 @@ export async function makeQuiz(
         correct: idx >= 0 ? idx : 0,
         level,
         type: r.question_type,
+        why: r.explanation || undefined,
       };
     })
     .slice(0, n);

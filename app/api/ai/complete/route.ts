@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { getUser } from "@/lib/firebase/auth";
+import { isFirebaseConfigured } from "@/lib/firebase/admin";
 
 /**
  * Server-side AI completion for the skill screens. Auth-gated; the uid is never
@@ -49,7 +50,9 @@ async function completeWithAnthropic(apiKey: string, prompt: string): Promise<st
 
 export async function POST(request: Request) {
   const user = await getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user && isFirebaseConfigured()) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const groqKey = process.env.GROQ_API_KEY;
   const anthropicKey = process.env.ANTHROPIC_API_KEY;

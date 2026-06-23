@@ -282,7 +282,6 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
 
   function answer(qi: number, oi: number) {
     setAnswers((a) => ({ ...a, [qi]: oi }));
-    setTimeout(() => setOpenQ(qi + 1 < total ? qi + 1 : qi), 350);
   }
 
   useEffect(() => {

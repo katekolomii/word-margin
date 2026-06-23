@@ -303,11 +303,12 @@ export async function checkWriting(
     const raw = await claudeComplete(
       `You are a warm, honest writing tutor grading a ${level} English learner's response to: "${topic}".\n\n` +
         `Assess everything and give real feedback like you're talking to the student:\n` +
-        `1. GRAMMAR ACCURACY (every mistake at this level)\n` +
-        `2. VOCABULARY (word choice, whether it fits the message)\n` +
-        `3. FLOW AND COHERENCE (how the ideas connect, build, and land)\n\n` +
+        `1. GRAMMAR ACCURACY (EVERY mistake at this level, no exceptions)\n` +
+        `2. VOCABULARY (word choice, whether it fits your message)\n` +
+        `3. FLOW AND COHERENCE (how your ideas connect, build, and land)\n\n` +
+        `CRITICAL: Do not skip grammar mistakes. If the score reflects errors, point out every single one.\n\n` +
         `Reply ONLY as minified JSON with no extra text:\n` +
-        `{"score":0-100,"message":"one warm, genuine sentence to the student","grammar":[{"mistake":"exact phrase from their text","correction":"what it should be","why":"short reason"}],"vocabulary":[{"word_or_phrase":"what they used","feedback":"why this doesn't quite work","try_instead":"better option","why":"short reason"}],"flow":{"big_picture":"Does their argument or story make sense start to finish? Are the main ideas clear?","what_works":"What connections between ideas are strong","where_you_lose_me":[{"location":"which part / which paragraph","problem":"what breaks the flow here","how_to_fix":"specific way to fix it"}],"transitions":"Do they move smoothly between ideas, or does it feel choppy?","paragraph_level":"How well do the paragraphs stick to one idea and build on each other?","reader_experience":"Where did you get confused or have to reread? What would make it clearer?"},"what_you_nailed":["what they did really well"]}\n\n` +
+        `{"score":0-100,"message":"one warm, genuine sentence to the student","grammar":[{"mistake":"exact phrase from their text","correction":"what it should be","why":"short reason"}],"vocabulary":[{"word_or_phrase":"what you used","feedback":"why this doesn't quite work (too informal / vague / wrong tone / imprecise)","try_instead":"better option","why":"short reason"}],"flow":{"big_picture":"Does your argument or story actually make sense from start to finish? Are your main ideas clear?","what_works":"What connections between ideas are strong here","where_you_lose_me":[{"location":"which part / which paragraph","problem":"what happens here that breaks the flow (abrupt jump / idea not developed / unclear connection / repetition / missing link)","how_to_fix":"specific way to strengthen this (add transition / develop the idea more / connect back to previous point / explain the link between sentences)"}],"transitions":"Do you move smoothly between ideas, or do they feel choppy? Any advice?","paragraph_level":"How well do your paragraphs stick to one main idea? Do they build on each other?","reader_experience":"Where did I get confused or have to reread? What would make this clearer to follow?"},"what_you_nailed":["what you did really well"]}\n\n` +
         `TEXT:\n${text}`,
     );
     const j = JSON.parse(

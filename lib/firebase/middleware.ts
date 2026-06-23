@@ -28,6 +28,12 @@ export async function updateSession(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (!hasSession && !isPublic(pathname)) {
+    // API routes are called via fetch(), which transparently follows a 307 to
+    // the HTML /login page — the client then JSON-parses an HTML body and dies
+    // with "Unexpected end of JSON input". Hand them a real 401 JSON instead.
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

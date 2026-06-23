@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { FlashcardIcon } from "./icons";
 import type { VocabStatus, VocabWord } from "@/lib/vocab";
 import { addWord, setWordStatus, deleteWord } from "../_actions/vocab";
@@ -33,10 +34,12 @@ export default function VocabBrowser({
   words,
   total,
   source,
+  variant = "section",
 }: {
   words: VocabWord[];
   total: number;
   source: "firestore" | "fallback";
+  variant?: "section" | "page";
 }) {
   const [active, setActive] = useState<Filter>("all");
   const [adding, setAdding] = useState(false);
@@ -108,12 +111,14 @@ export default function VocabBrowser({
           >
             {adding ? "Cancel" : "+ Add word"}
           </button>
-          <a
-            href="#"
-            className="rounded-[20px] border-[.5px] border-border px-3 py-1 text-[12px] font-medium text-violet transition-colors duration-150 hover:bg-violet-dim"
-          >
-            see all {total} →
-          </a>
+          {variant === "section" && (
+            <Link
+              href="/words"
+              className="rounded-[20px] border-[.5px] border-border px-3 py-1 text-[12px] font-medium text-violet transition-colors duration-150 hover:bg-violet-dim"
+            >
+              see all {total} →
+            </Link>
+          )}
         </div>
       </div>
 
@@ -241,17 +246,17 @@ export default function VocabBrowser({
 
       {source === "fallback" && (
         <div className="mt-[10px] text-[10px] text-text3">
-          Showing demo data — connect Firebase and sign in to save changes.
+          Sign in to save your vocabulary across sessions.
         </div>
       )}
 
-      <button
-        type="button"
+      <Link
+        href="/review"
         className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(123,110,200,.45)] bg-violet-dim px-6 py-[11px] text-[13px] text-[#c4bef0] transition-colors duration-150 hover:bg-[rgba(123,110,200,.28)] [&_svg]:size-4"
       >
         <FlashcardIcon />
         Start flashcard review
-      </button>
+      </Link>
     </div>
   );
 }

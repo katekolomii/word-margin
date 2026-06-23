@@ -31,8 +31,13 @@ const skillsMenu: MenuItem[] = [
   { label: "Speaking", icon: SpeakingIcon, href: "/speaking" },
 ];
 
-const practiceMenu: MenuItem[] = [
-  { label: "Vocabulary", icon: LayersIcon, href: "/words", badge: "42" },
+const practiceMenu = (wordsBadge: number): MenuItem[] => [
+  {
+    label: "Vocabulary",
+    icon: LayersIcon,
+    href: "/words",
+    badge: wordsBadge > 0 ? String(wordsBadge) : undefined,
+  },
   { label: "Planner", icon: CalendarIcon, href: "/planner" },
   { label: "Review", icon: BookmarkIcon, href: "/review" },
 ];
@@ -150,9 +155,11 @@ const tabs: Tab[] = [
 export default function BottomNav({
   userName,
   userLevel,
+  wordsBadge,
 }: {
   userName: string;
   userLevel: string;
+  wordsBadge: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState<string | null>(null);
@@ -175,9 +182,8 @@ export default function BottomNav({
   }, [open]);
 
   const skillsActive = skillsMenu.some((i) => isActiveHref(pathname, i.href));
-  const practiceActive = practiceMenu.some((i) =>
-    isActiveHref(pathname, i.href)
-  );
+  const practiceItems = practiceMenu(wordsBadge);
+  const practiceActive = practiceItems.some((i) => isActiveHref(pathname, i.href));
 
   const isTabActive = (tab: Tab) => {
     if (open === tab.key) return true;
@@ -204,7 +210,7 @@ export default function BottomNav({
           )}
           {open === "practice" && (
             <MenuPanel
-              items={practiceMenu}
+              items={practiceItems}
               pathname={pathname}
               onNavigate={() => setOpen(null)}
             />

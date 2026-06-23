@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "dev:local": "bash scripts/dev-with-firebase.sh",
+    "setup:local": "test -f .env.local || cp scripts/env.emulator.local .env.local && echo 'Created .env.local for Firebase emulators.'",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -14,6 +17,7 @@
     "@types/node": "^25.9.1",
     "@types/react": "^19.2.16",
     "@types/react-dom": "^19.2.3",
+    "firebase-tools": "^14.27.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3"
   },

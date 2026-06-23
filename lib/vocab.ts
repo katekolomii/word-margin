@@ -3,6 +3,13 @@ import { getUser } from "@/lib/firebase/auth";
 
 export type VocabStatus = "mastered" | "new" | "reviewing";
 
+export type VocabSrs = {
+  interval: number;
+  ease: number;
+  repetitions: number;
+  dueAt: string;
+};
+
 export type VocabWord = {
   id: string;
   word: string;
@@ -10,6 +17,7 @@ export type VocabWord = {
   def: string;
   status: VocabStatus;
   level: string;
+  srs?: VocabSrs;
 };
 
 export type VocabResult = {
@@ -19,20 +27,16 @@ export type VocabResult = {
   source: "firestore" | "fallback";
 };
 
-/**
- * The original design seed words. Used until Firebase is configured (or the
- * user is signed out), so the page always renders something real-looking.
- */
-const FALLBACK_WORDS: VocabWord[] = [
-  { id: "f1", word: "sentinel", pos: "noun", def: "a guard whose job is to stand and keep watch.", status: "mastered", level: "B2" },
-  { id: "f2", word: "ephemeral", pos: "adjective", def: "lasting for only a short time; transitory.", status: "new", level: "B2" },
-  { id: "f3", word: "canopy", pos: "noun", def: "the upper leaf layer of a forest or woodland.", status: "reviewing", level: "B2" },
-  { id: "f4", word: "wistful", pos: "adjective", def: "having a feeling of vague longing or regret.", status: "mastered", level: "B2" },
-  { id: "f5", word: "austere", pos: "adjective", def: "severe in manner; without decoration or comfort.", status: "new", level: "B2" },
-  { id: "f6", word: "lucid", pos: "adjective", def: "expressed clearly; easy to understand.", status: "reviewing", level: "B2" },
-  { id: "f7", word: "lament", pos: "verb", def: "to express passionate grief or sorrow.", status: "mastered", level: "B2" },
-  { id: "f8", word: "perennial", pos: "adjective", def: "lasting or occurring through many years.", status: "new", level: "B2" },
-];
+/** Normalize AI part-of-speech labels for storage in vocab_words. */
+// Re-exported from the pure module so client components can import it without
+// dragging this server-only file (Firebase Admin / next/headers) into the bundle.
+export { normalizePos } from "./vocab-format";
+
+// Every user starts with an empty vocabulary. When Firebase isn't configured,
+// the user is signed out, or the query fails, we return zero words (not seeded
+// demo content) so the default state is genuinely empty. `source: "fallback"`
+// still drives the "sign in to save" hint without inventing fake data.
+const EMPTY_RESULT: VocabResult = { words: [], total: 0, source: "fallback" };
 
 /** Shape of a stored vocab_words document. */
 type VocabDoc = {
@@ -41,7 +45,18 @@ type VocabDoc = {
   definition: string;
   status: VocabStatus;
   level: string;
+  srs?: VocabSrs;
 };
+
+function mapSrs(raw: VocabDoc["srs"]): VocabSrs | undefined {
+  if (!raw || typeof raw.dueAt !== "string") return undefined;
+  return {
+    interval: Number(raw.interval) || 0,
+    ease: Number(raw.ease) || 2.5,
+    repetitions: Number(raw.repetitions) || 0,
+    dueAt: raw.dueAt,
+  };
+}
 
 /**
  * Fetch the signed-in user's saved vocabulary for the home page. Falls back to
@@ -50,12 +65,12 @@ type VocabDoc = {
  */
 export async function getVocabWords(): Promise<VocabResult> {
   if (!isFirebaseConfigured()) {
-    return { words: FALLBACK_WORDS, total: 42, source: "fallback" };
+    return EMPTY_RESULT;
   }
 
   const user = await getUser();
   if (!user) {
-    return { words: FALLBACK_WORDS, total: 42, source: "fallback" };
+    return EMPTY_RESULT;
   }
 
   try {
@@ -74,11 +89,12 @@ export async function getVocabWords(): Promise<VocabResult> {
         def: r.definition,
         status: r.status,
         level: r.level,
+        srs: mapSrs(r.srs),
       };
     });
 
     return { words, total: words.length, source: "firestore" };
   } catch {
-    return { words: FALLBACK_WORDS, total: 42, source: "fallback" };
+    return EMPTY_RESULT;
   }
 }

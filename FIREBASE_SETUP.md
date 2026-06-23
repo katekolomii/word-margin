@@ -22,6 +22,36 @@ derived from the verified session cookie, never the request body.
 
 ## 3. Configure env vars
 
+### Local development (emulators — recommended while building)
+
+No Firebase cloud project needed. A `.env.local` with emulator settings is enough:
+
+```bash
+FIREBASE_PROJECT_ID=demo-langspace
+NEXT_PUBLIC_FIREBASE_API_KEY=demo-api-key
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
+```
+
+Start everything:
+
+```bash
+npm install
+npm run dev:local
+```
+
+Then open **http://localhost:3000/signup** to create an account. Emulator UI:
+**http://localhost:4000**
+
+Or run in two terminals:
+
+```bash
+npm run emulators   # terminal 1
+npm run dev         # terminal 2
+```
+
+### Production (cloud Firebase)
+
 ```bash
 cp .env.example .env.local
 ```

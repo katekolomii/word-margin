@@ -12,8 +12,13 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
  * access, not the primary gate.
  */
 
-/** True when the Admin service-account env vars are present. */
+/** True when Firebase is usable — real Admin credentials or local emulators. */
 export function isFirebaseConfigured(): boolean {
+  if (process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    return Boolean(
+      process.env.FIREBASE_PROJECT_ID && process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    );
+  }
   return Boolean(
     process.env.FIREBASE_PROJECT_ID &&
       process.env.FIREBASE_CLIENT_EMAIL &&
@@ -21,10 +26,24 @@ export function isFirebaseConfigured(): boolean {
   );
 }
 
+export function isFirebaseEmulator(): boolean {
+  return Boolean(process.env.FIREBASE_AUTH_EMULATOR_HOST);
+}
+
 let cached: App | null = null;
 
 function getAdminApp(): App {
   if (cached) return cached;
+
+  if (isFirebaseEmulator()) {
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    if (!projectId) {
+      throw new Error("FIREBASE_PROJECT_ID is required when using Firebase emulators.");
+    }
+    cached = getApps()[0] ?? initializeApp({ projectId });
+    return cached;
+  }
+
   if (!isFirebaseConfigured()) {
     throw new Error("Firebase Admin is not configured.");
   }

@@ -31,13 +31,13 @@ const ShaderMaterial: React.FC<ShaderProps> = ({
 }) => {
   const { size } = useThree();
   const ref = useRef<THREE.Mesh>(null);
-  let lastFrameTime = 0;
+  const lastFrameTimeRef = useRef(0);
 
   useFrame(({ clock }) => {
     if (!ref.current) return;
     const timestamp = clock.getElapsedTime();
-    if (timestamp - lastFrameTime < 1 / maxFps) return;
-    lastFrameTime = timestamp;
+    if (timestamp - lastFrameTimeRef.current < 1 / maxFps) return;
+    lastFrameTimeRef.current = timestamp;
     const material = ref.current.material as THREE.ShaderMaterial;
     material.uniforms.u_time.value = timestamp;
   });
@@ -169,7 +169,6 @@ const DotMatrix: React.FC<DotMatrixProps> = ({
       u_total_size: { value: totalSize, type: "uniform1f" },
       u_dot_size: { value: dotSize, type: "uniform1f" },
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colors, opacities, totalSize, dotSize]);
 
   return (

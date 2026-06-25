@@ -9,15 +9,21 @@
     "setup:local": "test -f .env.local || cp scripts/env.emulator.local .env.local && echo 'Created .env.local for Firebase emulators.'",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:local": "PLAYWRIGHT_BASE_URL=http://localhost:3000 playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@tailwindcss/postcss": "^4.3.0",
     "@types/node": "^25.9.1",
     "@types/react": "^19.2.16",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.184.1",
+    "eslint": "^9.39.4",
+    "eslint-config-next": "^16.2.9",
     "firebase-tools": "^14.27.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3"

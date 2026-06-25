@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
@@ -228,6 +228,12 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
   const score = Object.entries(answers).filter(
     ([qi, oi]) => questions[Number(qi)] && questions[Number(qi)].correct === oi,
   ).length;
+  const tutorIntro: TutorMessage = {
+    role: "tutor",
+    text: `Great work on the quiz! You scored ${score}/${total} at ${level} level. Ask me anything about the passage — vocabulary, structure, or the author's choices.`,
+  };
+  const tutorMessages =
+    messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
   const stage = !session
     ? "paste"
     : answeredAll
@@ -294,21 +300,10 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
     setAnswers((a) => ({ ...a, [qi]: oi }));
   }
 
-  useEffect(() => {
-    if (answeredAll && messages.length === 0) {
-      setMessages([
-        {
-          role: "tutor",
-          text: `Great work on the quiz! You scored ${score}/${total} at ${level} level. Ask me anything about the passage — vocabulary, structure, or the author's choices.`,
-        },
-      ]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answeredAll]);
-
   async function sendTutor(text: string) {
     if (!session) return;
-    const next: TutorMessage[] = [...messages, { role: "user", text }];
+    const base = messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
+    const next: TutorMessage[] = [...base, { role: "user", text }];
     setMessages(next);
     setThinking(true);
     const reply = await askTutor(session.text, next, text);
@@ -359,7 +354,7 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
               <Passage text={session.text} level={level} genre={genre} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
             </div>
             <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
-            <Tutor unlocked={answeredAll} messages={messages} onSend={sendTutor} thinking={thinking} total={total} />
+            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} total={total} />
           </div>
         </div>
       )}

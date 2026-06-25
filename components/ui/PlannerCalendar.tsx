@@ -29,16 +29,18 @@ export default function PlannerCalendar({
   activities: PlannedActivity[];
   monday: Date;
 }) {
-  const [cursor, setCursor] = useState<Date>(() => firstOfMonth(monday));
+  const anchor = firstOfMonth(monday);
+  const [cursor, setCursor] = useState<Date>(() => anchor);
+  const [prevMonday, setPrevMonday] = useState(monday);
   const [monthActivities, setMonthActivities] =
     useState<PlannedActivity[]>(activities);
   const [error, setError] = useState<string | null>(null);
   const [today] = useState<Date>(() => new Date());
 
-  // Keep the calendar in sync when the week view's "Today" resets the date.
-  useEffect(() => {
-    setCursor(firstOfMonth(monday));
-  }, [monday]);
+  if (monday.getTime() !== prevMonday.getTime()) {
+    setPrevMonday(monday);
+    setCursor(anchor);
+  }
 
   useEffect(() => {
     let cancelled = false;

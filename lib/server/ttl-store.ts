@@ -9,10 +9,6 @@ function memKey(collection: string, id: string): string {
   return `${collection}:${id}`;
 }
 
-function pruneMemory(key: string, entry: Stored<unknown> | undefined): void {
-  if (entry && entry.expiresAt <= Date.now()) memory.delete(key);
-}
-
 /** Read a TTL entry from memory, then Firestore when configured. */
 export async function getTtlEntry<T>(collection: string, id: string): Promise<T | null> {
   const key = memKey(collection, id);

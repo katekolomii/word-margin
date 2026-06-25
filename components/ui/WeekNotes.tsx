@@ -14,12 +14,12 @@ export default function WeekNotes({
 }) {
   const [value, setValue] = useState(initialNotes);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [prevWeekKey, setPrevWeekKey] = useState(weekKey);
 
-  // Reset when the week changes.
-  useEffect(() => {
+  if (weekKey !== prevWeekKey) {
+    setPrevWeekKey(weekKey);
     setValue(initialNotes);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weekKey]);
+  }
 
   // Clean up any pending debounce on unmount.
   useEffect(() => {

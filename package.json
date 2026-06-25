@@ -17,16 +17,22 @@
     "@types/node": "^25.9.1",
     "@types/react": "^19.2.16",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.184.1",
     "firebase-tools": "^14.27.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
+    "@react-three/fiber": "^9.6.1",
+    "clsx": "^2.1.1",
     "firebase-admin": "^13.6.0",
+    "framer-motion": "^12.42.0",
     "next": "^16.2.7",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.6.0",
+    "three": "^0.180.0"
   }
 }

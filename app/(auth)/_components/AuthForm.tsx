@@ -51,6 +51,17 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           className="rounded-[10px] border-[.5px] border-border2 bg-bg px-3 py-[10px] text-[13px] text-text outline-none placeholder:text-text3 focus:border-border"
         />
 
+        {isLogin && (
+          <div className="-mt-[2px] text-right">
+            <Link
+              href="/forgot-password"
+              className="text-[11px] text-text3 hover:text-violet hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        )}
+
         {!isLogin && (
           <div className="mt-1">
             <div className="mb-2 text-[11px] uppercase tracking-[.1em] text-text3">

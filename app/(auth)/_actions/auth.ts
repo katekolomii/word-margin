@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
-import { endSession, signIn, signUp, startSession } from "@/lib/firebase/auth";
+import {
+  endSession,
+  sendPasswordReset,
+  signIn,
+  signUp,
+  startSession,
+} from "@/lib/firebase/auth";
 import { normalizeLevel } from "@/lib/data/topics";
 
 export type AuthState = { error?: string; message?: string } | null;
@@ -75,6 +81,30 @@ export async function signup(
 
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+export async function requestPasswordReset(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) {
+    return { error: "Enter your email address." };
+  }
+  if (!isFirebaseConfigured()) {
+    return { error: "Connect Firebase to reset your password." };
+  }
+
+  // Always respond the same way whether or not the email has an account, so
+  // the form can't be used to discover which addresses are registered.
+  try {
+    await sendPasswordReset(email);
+  } catch {
+    // Swallow — the neutral message below is returned regardless.
+  }
+  return {
+    message: "If that email has an account, a reset link is on its way.",
+  };
 }
 
 export async function signOut() {

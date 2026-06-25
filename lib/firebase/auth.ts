@@ -98,6 +98,26 @@ export function signIn(email: string, password: string): Promise<IdpResponse> {
   return identityToolkit("signInWithPassword", email, password);
 }
 
+/**
+ * Send a password-reset email via Identity Toolkit. Throws on a genuine API
+ * error; the caller decides how much to reveal (we keep the UI neutral so an
+ * attacker can't probe which emails have accounts).
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const res = await fetch(
+    `${identityToolkitBase()}:sendOobCode?key=${apiKey()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestType: "PASSWORD_RESET", email }),
+    },
+  );
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(authErrorMessage(data?.error?.message ?? ""));
+  }
+}
+
 /** Create an account, returning an ID token + the new uid (localId). */
 export function signUp(email: string, password: string): Promise<IdpResponse> {
   return identityToolkit("signUp", email, password);

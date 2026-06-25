@@ -50,7 +50,9 @@ function useYouTube(videoId: string | null, handlers: YTHandlers) {
   const playerRef = useRef<YTPlayer | null>(null);
   // Keep the latest callbacks without re-running the create/poll effects.
   const cbRef = useRef(handlers);
-  cbRef.current = handlers;
+  useEffect(() => {
+    cbRef.current = handlers;
+  });
 
   // Load the IFrame API script once per page.
   useEffect(() => {
@@ -458,6 +460,12 @@ export default function ListeningView() {
   const score = Object.entries(answers).filter(
     ([qi, oi]) => questions[Number(qi)] && questions[Number(qi)].correct === oi,
   ).length;
+  const tutorIntro: TutorMessage = {
+    role: "tutor",
+    text: `Nicely done — ${score}/${total} at ${level}. Want to dig into anything you heard? Ask about a phrase, the speaker's tone, or a tricky word.`,
+  };
+  const tutorMessages =
+    messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
   const stage = !session
     ? "add"
     : answeredAll
@@ -570,20 +578,9 @@ export default function ListeningView() {
     setAnswers((a) => ({ ...a, [qi]: oi }));
   }
 
-  useEffect(() => {
-    if (answeredAll && messages.length === 0) {
-      setMessages([
-        {
-          role: "tutor",
-          text: `Nicely done — ${score}/${total} at ${level}. Want to dig into anything you heard? Ask about a phrase, the speaker's tone, or a tricky word.`,
-        },
-      ]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answeredAll]);
-
   async function sendTutor(text: string) {
-    const next: TutorMessage[] = [...messages, { role: "user", text }];
+    const base = messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
+    const next: TutorMessage[] = [...base, { role: "user", text }];
     setMessages(next);
     setThinking(true);
     const reply = await askTutor(transcriptText, next, text);
@@ -626,7 +623,7 @@ export default function ListeningView() {
               <Player level={level} source={source} title={title} lines={lines} dur={dur} time={time} playing={playing} hasVideo={!!videoId} videoHostRef={yt.hostRef} onToggle={togglePlay} onSeek={seekTo} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
             </div>
             <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
-            <Tutor unlocked={answeredAll} messages={messages} onSend={sendTutor} thinking={thinking} total={total} />
+            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} total={total} />
           </div>
         </div>
       )}

@@ -27,6 +27,7 @@ export function groqModelForTask(task: AiTask): string {
 }
 
 export function anthropicModelForTask(_task: AiTask): string {
+  void _task;
   return ANTHROPIC_MODEL;
 }
 

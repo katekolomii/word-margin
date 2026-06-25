@@ -33,6 +33,10 @@ next-env.d.ts
 # graphify
 /graphify-out
 
+# playwright
+/playwright-report/
+/test-results/
+
 firebase-debug.log
 firestore-debug.log
 ui-debug.log

@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { appBaseUrl } from "./app-url";
 import { adminAuth, isFirebaseConfigured } from "./admin";
 import { SESSION_COOKIE } from "./constants";
 
@@ -67,6 +68,10 @@ function authErrorMessage(code: string): string {
       return "Incorrect email or password.";
     case "INVALID_EMAIL":
       return "That email address looks invalid.";
+    case "EXPIRED_OOB_CODE":
+      return "This reset link has expired. Request a new one.";
+    case "INVALID_OOB_CODE":
+      return "This reset link is invalid. Request a new one.";
     case "TOO_MANY_ATTEMPTS_TRY_LATER":
       return "Too many attempts. Please try again later.";
     default:
@@ -109,7 +114,49 @@ export async function sendPasswordReset(email: string): Promise<void> {
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requestType: "PASSWORD_RESET", email }),
+      body: JSON.stringify({
+        requestType: "PASSWORD_RESET",
+        email,
+        continueUrl: `${appBaseUrl()}/reset-password`,
+      }),
+    },
+  );
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(authErrorMessage(data?.error?.message ?? ""));
+  }
+}
+
+/** Validate a password-reset code from the email link and return the account email. */
+export async function verifyPasswordResetCode(
+  oobCode: string,
+): Promise<{ email: string }> {
+  const res = await fetch(
+    `${identityToolkitBase()}:resetPassword?key=${apiKey()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oobCode }),
+    },
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(authErrorMessage(data?.error?.message ?? ""));
+  }
+  return { email: String(data.email ?? "") };
+}
+
+/** Apply a new password using the code from the reset email. */
+export async function completePasswordReset(
+  oobCode: string,
+  newPassword: string,
+): Promise<void> {
+  const res = await fetch(
+    `${identityToolkitBase()}:resetPassword?key=${apiKey()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oobCode, newPassword }),
     },
   );
   if (!res.ok) {

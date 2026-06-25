@@ -107,14 +107,6 @@ function wordCacheKey(word: string, sentence: string): string {
 
 // ── Reading / Listening ──────────────────────────────────────────────────────
 
-export const FALLBACK_QUIZ: QuizQuestion[] = [
-  { q: "What mood does the opening create?", options: ["Tense and fearful", "Calm and reverent", "Chaotic and loud", "Cold and hostile"], correct: 1, level: "B2", why: 'The "wistful silence" and gentle imagery establish a calm, reverent tone.' },
-  { q: 'What literary device is "each ring of growth a quiet record"?', options: ["Personification", "Metaphor", "Simile", "Alliteration"], correct: 1, level: "B2", why: "Attributing a documentary function to a physical object is metaphor." },
-  { q: "What does the narrator feel in the forest?", options: ["Bored", "Both fleeting and rooted", "Afraid", "Triumphant"], correct: 1, level: "B2", why: 'The text says one feels "simultaneously ephemeral and rooted."' },
-  { q: 'Why pair "ephemeral" and "rooted"?', options: ["For rhyme", "To create deliberate tension", "By accident", "To list features"], correct: 1, level: "C1", why: "The contrast between fleeting and permanent creates a deliberate tension." },
-  { q: "Which word best describes the trees' role?", options: ["Indifferent", "Witnesses", "Intruders", "Decorations"], correct: 1, level: "B2", why: 'The trees "had witnessed the passage of seasons" -- patient witnesses.' },
-];
-
 /** Dictionary entry for a word, in context. */
 export async function lookupWord(word: string, sentence: string): Promise<WordData> {
   const clean = word.replace(/[^A-Za-z'-]/g, "");
@@ -332,7 +324,7 @@ export async function askTutor(
 
 // ── Writing / Speaking ───────────────────────────────────────────────────────
 
-export const FALLBACK_FEEDBACK: WritingFeedback = {
+const FALLBACK_FEEDBACK: WritingFeedback = {
   score: 78,
   message: "You have clear ideas and a real voice here -- just a few grammar patterns to tighten up.",
   grammar: [

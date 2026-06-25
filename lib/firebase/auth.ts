@@ -3,8 +3,6 @@ import { cookies } from "next/headers";
 import { adminAuth, isFirebaseConfigured } from "./admin";
 import { SESSION_COOKIE } from "./constants";
 
-export { SESSION_COOKIE };
-
 /**
  * Session-cookie auth on top of Firebase. Sign-in/up verifies the password
  * against the Identity Toolkit REST API (server-side, so credentials never

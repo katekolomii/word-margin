@@ -40,12 +40,6 @@ export function isSection(value: unknown): value is Section {
 
 export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export const defaultTargets: WeeklyTarget[] = SECTIONS.map((section) => ({
-  section,
-  target: 3,
-  completed: 0,
-}));
-
 export function sectionLabel(section: Section): string {
   return section.charAt(0).toUpperCase() + section.slice(1);
 }

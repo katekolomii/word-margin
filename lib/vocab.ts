@@ -27,11 +27,6 @@ export type VocabResult = {
   source: "firestore" | "fallback";
 };
 
-/** Normalize AI part-of-speech labels for storage in vocab_words. */
-// Re-exported from the pure module so client components can import it without
-// dragging this server-only file (Firebase Admin / next/headers) into the bundle.
-export { normalizePos } from "./vocab-format";
-
 // Every user starts with an empty vocabulary. When Firebase isn't configured,
 // the user is signed out, or the query fails, we return zero words (not seeded
 // demo content) so the default state is genuinely empty. `source: "fallback"`

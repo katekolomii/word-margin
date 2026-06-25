@@ -386,7 +386,13 @@ const stepVariants = {
 const inputClass =
   "w-full rounded-full border-[.5px] border-border bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet";
 
-export default function SignInPage({ mode }: { mode: "login" | "signup" }) {
+export default function SignInPage({
+  mode,
+  passwordResetComplete = false,
+}: {
+  mode: "login" | "signup";
+  passwordResetComplete?: boolean;
+}) {
   const isLogin = mode === "login";
   const action = isLogin ? login : signup;
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
@@ -479,6 +485,14 @@ export default function SignInPage({ mode }: { mode: "login" | "signup" }) {
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
+                {isLogin && (
+                  <Link
+                    href="/forgot-password"
+                    className="text-left text-[12px] text-text3 transition-colors hover:text-violet"
+                  >
+                    Forgot password?
+                  </Link>
+                )}
               </motion.form>
             ) : (
               <motion.form
@@ -573,6 +587,11 @@ export default function SignInPage({ mode }: { mode: "login" | "signup" }) {
             )}
           </AnimatePresence>
 
+          {passwordResetComplete && (
+            <div className="mt-3 rounded-full border-[.5px] border-border2 bg-violet-dim px-4 py-2 text-[12px] text-violet">
+              Password updated. Sign in with your new password.
+            </div>
+          )}
           {state?.error && (
             <div className="mt-3 rounded-full border-[.5px] border-rose-line bg-rose-dim px-4 py-2 text-[12px] text-rose">
               {state.error}

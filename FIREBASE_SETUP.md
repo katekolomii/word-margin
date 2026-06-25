@@ -9,7 +9,10 @@ derived from the verified session cookie, never the request body.
 1. Go to <https://console.firebase.google.com> → **Add project**.
 2. Once created, open **Build → Authentication → Get started** and enable the
    **Email/Password** sign-in provider.
-3. Open **Build → Firestore Database → Create database** (Production mode).
+3. Under **Authentication → Templates → Password reset**, set the action URL to
+   your app’s reset page, e.g. `https://your-domain.vercel.app/reset-password`
+   (or `http://localhost:3000/reset-password` while testing locally).
+4. Open **Build → Firestore Database → Create database** (Production mode).
 
 ## 2. Get credentials
 
@@ -64,6 +67,7 @@ Fill in `.env.local`:
 | `FIREBASE_PROJECT_ID` | service-account JSON → `project_id` |
 | `FIREBASE_CLIENT_EMAIL` | service-account JSON → `client_email` |
 | `FIREBASE_PRIVATE_KEY` | service-account JSON → `private_key` (keep the `\n`, wrap in quotes) |
+| `NEXT_PUBLIC_APP_URL` | Public app URL, e.g. `https://the-lang-space.vercel.app` (used in reset emails) |
 
 `.env.local` is gitignored. Without these vars the app still runs but shows
 demo/fallback data and auth is disabled.
@@ -98,6 +102,16 @@ npm run dev
 
 Sign up at `/signup` — a `profiles` doc and a zeroed `learning_stats` doc are
 created automatically for the new user.
+
+## Password reset
+
+1. On `/login`, click **Forgot password?** (or open `/forgot-password`).
+2. Submit your email — Firebase sends a reset link via the Identity Toolkit API.
+3. The link opens `/reset-password?mode=resetPassword&oobCode=…` where you set a
+   new password, then you are redirected to `/login`.
+
+With emulators, the reset link is printed in the Auth emulator terminal/logs
+instead of being emailed.
 
 ## Data model
 

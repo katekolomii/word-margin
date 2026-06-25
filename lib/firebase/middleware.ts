@@ -2,7 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "./constants";
 
 /** Routes reachable without a session. */
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/about",
+  "/company",
+  "/contact",
+];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some(

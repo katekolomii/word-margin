@@ -1,7 +1,7 @@
-import AuthForm from "../_components/AuthForm";
+import SignInPage from "@/components/ui/sign-in-flow-1";
 
 export const metadata = { title: "Sign in — LangSpace" };
 
 export default function LoginPage() {
-  return <AuthForm mode="login" />;
+  return <SignInPage mode="login" />;
 }

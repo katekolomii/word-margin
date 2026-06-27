@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { recordSession } from "@/app/(app)/_actions/progress";
 import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
@@ -455,8 +456,19 @@ export default function ListeningView() {
     if (videoId) yt.seek(clamped);
   }
 
+  const quizStartedAt = useRef<number>(0);
+  const sessionRecorded = useRef(false);
+
   const total = questions.length || 5;
   const answeredAll = Object.keys(answers).length >= total && total > 0;
+
+  useEffect(() => {
+    if (answeredAll && quizStartedAt.current && !sessionRecorded.current) {
+      sessionRecorded.current = true;
+      const mins = (Date.now() - quizStartedAt.current) / 60000;
+      recordSession("listening", mins);
+    }
+  }, [answeredAll]);
   const score = Object.entries(answers).filter(
     ([qi, oi]) => questions[Number(qi)] && questions[Number(qi)].correct === oi,
   ).length;
@@ -548,6 +560,8 @@ export default function ListeningView() {
     setMessages([]);
     setTime(0);
     setPlaying(false);
+    quizStartedAt.current = Date.now();
+    sessionRecorded.current = false;
     setTimeout(() => {
       const el = document.getElementById("ls-lsession");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });

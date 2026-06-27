@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
@@ -17,7 +17,8 @@ import {
 } from "@/lib/skills/ai";
 import { normalizePos } from "@/lib/vocab-format";
 import { addWord } from "@/app/(app)/_actions/vocab";
-import type { Level } from "@/lib/data/topics";
+import { recordSession } from "@/app/(app)/_actions/progress";
+import { LEVELS, type Level } from "@/lib/data/topics";
 
 const SAMPLE =
   "The old trees stood like sentinels, their roots threading deep into the earth. Sunlight filtered through the canopy in narrow beams, catching dust motes suspended in the still air. A wistful silence blanketed the forest floor, broken only by the occasional creak of branches overhead.\n\nFor centuries these trees had witnessed the passage of seasons — each ring of growth a quiet record of drought and flood, of austere winters and abundant springs. They asked nothing and gave everything: shelter, oxygen, the slow accumulation of leaf into soil.\n\nTo stand among them was to feel simultaneously ephemeral and rooted — as though the forest absorbed your smallness and returned it to you as belonging.";
@@ -48,6 +49,8 @@ function PasteCard({
   setDraft,
   genre,
   setGenre,
+  level,
+  setLevel,
   onGenerate,
   generating,
 }: {
@@ -55,6 +58,8 @@ function PasteCard({
   setDraft: (s: string) => void;
   genre: string | null;
   setGenre: (s: string | null) => void;
+  level: Level;
+  setLevel: (l: Level) => void;
   onGenerate: () => void;
   generating: boolean;
 }) {
@@ -65,6 +70,27 @@ function PasteCard({
       <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "22px 24px", boxShadow: "var(--shadow-sm)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
           <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 21, color: "var(--text)" }}>What would you like to read today?</h2>
+          <div style={{ display: "flex", gap: 6 }}>
+            {LEVELS.map((l) => (
+              <button
+                key={l}
+                onClick={() => setLevel(l)}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: "4px 10px",
+                  borderRadius: "var(--radius-full)",
+                  border: ".5px solid " + (level === l ? "var(--violet-border)" : "var(--border2)"),
+                  background: level === l ? "var(--violet-dim)" : "transparent",
+                  color: level === l ? "var(--violet)" : "var(--text3)",
+                  cursor: "pointer",
+                  fontFamily: "var(--font-sans)",
+                }}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div style={{ background: "var(--bg)", border: ".5px solid var(--border2)", borderRadius: "var(--radius-lg)", marginBottom: 16 }}>
@@ -210,7 +236,7 @@ function Passage({
 
 export default function ReadingView({ userLevel }: { userLevel: Level }) {
   const [draft, setDraft] = useState("");
-  const level = userLevel;
+  const [level, setLevel] = useState<Level>(userLevel);
   const [genre, setGenre] = useState<string | null>(null);
   const [session, setSession] = useState<{ text: string } | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -222,9 +248,19 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
   const [saved, setSaved] = useState<string[]>([]);
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [thinking, setThinking] = useState(false);
+  const quizStartedAt = useRef<number>(0);
+  const sessionRecorded = useRef(false);
 
   const total = questions.length || 5;
   const answeredAll = Object.keys(answers).length >= total && total > 0;
+
+  useEffect(() => {
+    if (answeredAll && quizStartedAt.current && !sessionRecorded.current) {
+      sessionRecorded.current = true;
+      const mins = (Date.now() - quizStartedAt.current) / 60000;
+      recordSession("reading", mins);
+    }
+  }, [answeredAll]);
   const score = Object.entries(answers).filter(
     ([qi, oi]) => questions[Number(qi)] && questions[Number(qi)].correct === oi,
   ).length;
@@ -267,6 +303,8 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
     setSel(null);
     setSaved([]);
     setMessages([]);
+    quizStartedAt.current = Date.now();
+    sessionRecorded.current = false;
     setTimeout(() => {
       const el = document.getElementById("ls-session");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
@@ -329,6 +367,8 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
           setDraft={setDraft}
           genre={genre}
           setGenre={setGenre}
+          level={level}
+          setLevel={setLevel}
           onGenerate={generate}
           generating={generating}
         />

@@ -252,7 +252,7 @@ export default function VocabBrowser({
 
       <Link
         href="/review"
-        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(123,110,200,.45)] bg-violet-dim px-6 py-[11px] text-[13px] text-[#c4bef0] transition-colors duration-150 hover:bg-[rgba(123,110,200,.28)] [&_svg]:size-4"
+        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(123,110,200,.4)] bg-bg2 px-6 py-[11px] text-[13px] font-medium text-violet transition-colors duration-150 hover:bg-violet-dim [&_svg]:size-4"
       >
         <FlashcardIcon />
         Start flashcard review

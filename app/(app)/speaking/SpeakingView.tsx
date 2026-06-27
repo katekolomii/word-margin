@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/skills/Icon";
 import { Stepper, type Step } from "@/components/skills/Stepper";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
+import { recordSession } from "@/app/(app)/_actions/progress";
 
 const TRANSCRIPT =
   "So, my morning routine. I am usually wake up at seven o'clock and I drink a coffee. After that I am going to the gym for one hour. I think exercise give me energy for the all day, so I try to do it every morning before work.";
@@ -137,6 +138,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
+  const startedAt = useRef<number>(0);
 
   const stage = !topic ? "topic" : !feedback ? "record" : "feedback";
   const current = ["topic", "record", "feedback", "cards"].indexOf(stage);
@@ -151,6 +153,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
     setSeconds(0);
     setTranscript("");
     setFeedback(null);
+    startedAt.current = Date.now();
     setPhase("recording");
   }
 
@@ -158,11 +161,14 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
     setPhase("transcribing");
     await new Promise((r) => setTimeout(r, 1400));
     setTranscript(TRANSCRIPT);
+    const t0 = startedAt.current || Date.now();
     const fb = await checkWriting(topic, TRANSCRIPT, userLevel);
     setFeedback(fb);
     setAdded({});
     setDismissed({});
     setPhase("idle");
+    const mins = (Date.now() - t0) / 60000;
+    recordSession("speaking", mins);
     setTimeout(() => {
       const el = document.getElementById("sp-feedback");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });

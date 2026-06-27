@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
+import { recordSession } from "@/app/(app)/_actions/progress";
 
 const LABEL = {
   fontSize: 11,
@@ -69,6 +70,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
+  const startedAt = useRef<number>(0);
 
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const stage = !topic ? "topic" : !feedback ? "write" : "feedback";
@@ -77,11 +79,14 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
   async function check() {
     if (!text.trim()) return;
     setChecking(true);
+    const t0 = startedAt.current || Date.now();
     const fb = await checkWriting(topic, text, userLevel);
     setFeedback(fb);
     setAdded({});
     setDismissed({});
     setChecking(false);
+    const mins = (Date.now() - t0) / 60000;
+    recordSession("writing", mins);
     setTimeout(() => {
       const el = document.getElementById("wr-feedback");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
@@ -98,7 +103,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
       <Stepper steps={STEPS} current={current} />
 
       <div style={LABEL}>Step 1 — Choose a topic</div>
-      <Dropdown topic={topic} setTopic={setTopic} options={topicList} />
+      <Dropdown topic={topic} setTopic={(t) => { setTopic(t); if (!startedAt.current) startedAt.current = Date.now(); }} options={topicList} />
 
       {topic && (
         <div style={{ marginTop: 24 }}>

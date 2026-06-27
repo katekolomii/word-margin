@@ -1,4 +1,4 @@
-import { getVocabWords } from "@/lib/vocab";
+import { getVocabCategories, getVocabWords } from "@/lib/vocab";
 import VocabBrowser from "./VocabBrowser";
 
 /**
@@ -10,6 +10,17 @@ export default async function VocabSection({
 }: {
   variant?: "section" | "page";
 }) {
-  const { words, total, source } = await getVocabWords();
-  return <VocabBrowser words={words} total={total} source={source} variant={variant} />;
+  const [{ words, total, source }, categories] = await Promise.all([
+    getVocabWords(),
+    getVocabCategories(),
+  ]);
+  return (
+    <VocabBrowser
+      words={words}
+      total={total}
+      source={source}
+      categories={categories}
+      variant={variant}
+    />
+  );
 }

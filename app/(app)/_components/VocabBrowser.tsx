@@ -6,6 +6,8 @@ import { FlashcardIcon } from "./icons";
 import type { VocabStatus, VocabWord } from "@/lib/vocab";
 import {
   addWord,
+  addVocabCategory,
+  deleteVocabCategory,
   setWordStatus,
   setWordTags,
   deleteWord,
@@ -47,11 +49,13 @@ export default function VocabBrowser({
   words,
   total,
   source,
+  categories = [],
   variant = "section",
 }: {
   words: VocabWord[];
   total: number;
   source: "firestore" | "fallback";
+  categories?: string[];
   variant?: "section" | "page";
 }) {
   const [active, setActive] = useState<string>("all");
@@ -70,10 +74,54 @@ export default function VocabBrowser({
   const [tagEditFor, setTagEditFor] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState("");
 
-  // Filter chips are built from the categories the user has actually created.
-  const allTags = Array.from(new Set(words.flatMap((w) => w.tags))).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  // Standalone categories (created via the "+" chip, may have no words yet).
+  const [customCats, setCustomCats] = useState<string[]>(categories);
+  const [creatingCat, setCreatingCat] = useState(false);
+  const [catDraft, setCatDraft] = useState("");
+  // Categories hidden optimistically while a delete is in flight.
+  const [hiddenCats, setHiddenCats] = useState<string[]>([]);
+
+  // Chips = the user's standalone categories merged with any tags on words.
+  const allTags = Array.from(
+    new Set([...customCats, ...words.flatMap((w) => w.tags)]),
+  )
+    .filter((t) => !hiddenCats.includes(t))
+    .sort((a, b) => a.localeCompare(b));
+
+  function createCategory() {
+    const name = catDraft.trim().slice(0, 24);
+    setCreatingCat(false);
+    setCatDraft("");
+    if (!name) return;
+    if (allTags.some((t) => t.toLowerCase() === name.toLowerCase())) {
+      setActive(name);
+      return;
+    }
+    setNotice(null);
+    setCustomCats((c) => [...c, name]);
+    setActive(name);
+    startTransition(async () => {
+      const res = await addVocabCategory(name);
+      if (!res.ok) {
+        setCustomCats((c) => c.filter((x) => x !== name));
+        setNotice(res.error ?? "Could not create category.");
+      }
+    });
+  }
+
+  function deleteCategory(name: string) {
+    setNotice(null);
+    setHiddenCats((h) => [...h, name]);
+    setCustomCats((c) => c.filter((x) => x !== name));
+    if (active === name) setActive("all");
+    startTransition(async () => {
+      const res = await deleteVocabCategory(name);
+      if (!res.ok) {
+        setHiddenCats((h) => h.filter((x) => x !== name));
+        setNotice(res.error ?? "Could not remove category.");
+      }
+    });
+  }
 
   // "all" shows everything; any other filter narrows to that category.
   const visible =
@@ -233,28 +281,78 @@ export default function VocabBrowser({
       )}
 
       <div className="mb-[14px] flex flex-wrap items-center gap-[7px]">
-        {["all", ...allTags].map((f) => {
+        <button
+          type="button"
+          onClick={() => setActive("all")}
+          className={[
+            "cursor-pointer rounded-[20px] border-[.5px] px-3 py-1 text-[11px] transition-all duration-150",
+            active === "all"
+              ? "border-[rgba(91,79,181,.4)] bg-violet-dim text-violet"
+              : "border-border2 bg-transparent text-text2 hover:bg-bg3",
+          ].join(" ")}
+        >
+          all
+        </button>
+        {allTags.map((f) => {
           const on = active === f;
           return (
-            <button
+            <span
               key={f}
-              type="button"
-              onClick={() => setActive(f)}
               className={[
-                "cursor-pointer rounded-[20px] border-[.5px] px-3 py-1 text-[11px] transition-all duration-150",
+                "group/cat flex items-center gap-1 rounded-[20px] border-[.5px] py-1 pl-3 pr-2 text-[11px] transition-all duration-150",
                 on
                   ? "border-[rgba(91,79,181,.4)] bg-violet-dim text-violet"
                   : "border-border2 bg-transparent text-text2 hover:bg-bg3",
               ].join(" ")}
             >
-              {f}
-            </button>
+              <button
+                type="button"
+                onClick={() => setActive(f)}
+                className="cursor-pointer"
+              >
+                {f}
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteCategory(f)}
+                disabled={pending}
+                aria-label={`Delete category ${f}`}
+                title="Delete category"
+                className="flex size-[14px] items-center justify-center rounded-full text-[11px] leading-none text-text3 opacity-0 transition-opacity hover:text-rose group-hover/cat:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                ×
+              </button>
+            </span>
           );
         })}
-        {allTags.length === 0 && (
-          <span className="text-[11px] text-text3">
-            Add categories to a word below to create your own filters.
-          </span>
+        {creatingCat ? (
+          <input
+            autoFocus
+            value={catDraft}
+            onChange={(e) => setCatDraft(e.target.value)}
+            onBlur={createCategory}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") createCategory();
+              if (e.key === "Escape") {
+                setCreatingCat(false);
+                setCatDraft("");
+              }
+            }}
+            placeholder="New category"
+            className="w-[110px] rounded-[20px] border-[.5px] border-violet-border bg-bg2 px-3 py-1 text-[11px] text-text outline-none placeholder:text-text3"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              setCreatingCat(true);
+            }}
+            title="Create a category"
+            className="flex items-center gap-1 rounded-[20px] border-[.5px] border-dashed border-border px-3 py-1 text-[11px] text-violet transition-colors duration-150 hover:bg-violet-dim"
+          >
+            + New
+          </button>
         )}
       </div>
 

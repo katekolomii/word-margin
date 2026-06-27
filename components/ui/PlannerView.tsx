@@ -317,9 +317,6 @@ export default function PlannerView({
           monday={weekStart}
           day={modalDay}
           selected={selectedSections}
-          existing={activities
-            .filter((a) => a.dayOfWeek === modalDay)
-            .map((a) => a.section)}
           onToggle={toggleSection}
           onCancel={() => setModalDay(null)}
           onConfirm={confirmAdd}

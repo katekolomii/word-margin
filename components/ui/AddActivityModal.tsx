@@ -26,7 +26,6 @@ export default function AddActivityModal({
   monday,
   day,
   selected,
-  existing,
   onToggle,
   onCancel,
   onConfirm,
@@ -35,7 +34,6 @@ export default function AddActivityModal({
   monday: Date;
   day: DayOfWeek;
   selected: Section[];
-  existing: Section[];
   onToggle: (s: Section) => void;
   onCancel: () => void;
   onConfirm: () => void;
@@ -87,23 +85,18 @@ export default function AddActivityModal({
           {SECTIONS.map((section) => {
             const colors = sectionColors[section];
             const Icon = sectionIcons[section];
-            const already = existing.includes(section);
             const on = selected.includes(section);
             return (
               <button
                 key={section}
                 type="button"
                 aria-pressed={on}
-                disabled={already}
-                title={already ? "Already scheduled this day" : undefined}
                 onClick={() => onToggle(section)}
                 className={[
                   "flex items-center gap-[10px] rounded-[11px] border-[.5px] px-3 py-[10px] text-left transition-colors duration-150",
-                  already
-                    ? "cursor-not-allowed border-border2 opacity-50"
-                    : on
-                      ? "border-violet-border bg-violet-dim"
-                      : "border-border2 hover:border-border",
+                  on
+                    ? "border-violet-border bg-violet-dim"
+                    : "border-border2 hover:border-border",
                 ].join(" ")}
               >
                 <span
@@ -115,22 +108,16 @@ export default function AddActivityModal({
                 <span className="flex-1 text-[12px] font-medium text-text">
                   {sectionLabel(section)}
                 </span>
-                {already ? (
-                  <span className="shrink-0 text-[9px] uppercase tracking-[.05em] text-text3">
-                    Added
-                  </span>
-                ) : (
-                  <span
-                    className={[
-                      "flex size-[16px] shrink-0 items-center justify-center rounded-full text-[10px] leading-none transition-colors duration-150",
-                      on
-                        ? "bg-violet text-white"
-                        : "border-[.5px] border-border2 text-transparent",
-                    ].join(" ")}
-                  >
-                    ✓
-                  </span>
-                )}
+                <span
+                  className={[
+                    "flex size-[16px] shrink-0 items-center justify-center rounded-full text-[10px] leading-none transition-colors duration-150",
+                    on
+                      ? "bg-violet text-white"
+                      : "border-[.5px] border-border2 text-transparent",
+                  ].join(" ")}
+                >
+                  ✓
+                </span>
               </button>
             );
           })}

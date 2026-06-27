@@ -97,3 +97,28 @@ export async function getVocabWords(): Promise<VocabResult> {
     return EMPTY_RESULT;
   }
 }
+
+/**
+ * The signed-in user's standalone categories — ones they created via the "+"
+ * button, which may not be attached to any word yet. Word tags are merged with
+ * these in the UI to build the filter chips.
+ */
+export async function getVocabCategories(): Promise<string[]> {
+  if (!isFirebaseConfigured()) return [];
+
+  const user = await getUser();
+  if (!user) return [];
+
+  try {
+    const snap = await adminDb()
+      .collection("vocab_categories")
+      .doc(user.uid)
+      .get();
+    const names = snap.data()?.names;
+    return Array.isArray(names)
+      ? names.filter((n): n is string => typeof n === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}

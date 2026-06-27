@@ -8,6 +8,7 @@ import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
 import { recordSession } from "@/app/(app)/_actions/progress";
+import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
 
 const LABEL = {
   fontSize: 11,
@@ -71,6 +72,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
   const startedAt = useRef<number>(0);
+  const completedRef = useRef(false);
 
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const stage = !topic ? "topic" : !feedback ? "write" : "feedback";
@@ -87,6 +89,12 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
     setChecking(false);
     const mins = (Date.now() - t0) / 60000;
     recordSession("writing", mins);
+    // Reaching feedback records a "writing" completion (crosses off a planned
+    // task, or logs an ad-hoc one). Guard so re-checking doesn't double-count.
+    if (!completedRef.current) {
+      completedRef.current = true;
+      void recordSkillCompletion("writing");
+    }
     setTimeout(() => {
       const el = document.getElementById("wr-feedback");
       if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });

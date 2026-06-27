@@ -17,6 +17,7 @@ import {
 } from "@/lib/skills/ai";
 import { normalizePos } from "@/lib/vocab-format";
 import { addWord } from "@/app/(app)/_actions/vocab";
+import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
 import { recordSession } from "@/app/(app)/_actions/progress";
 import { LEVELS, type Level } from "@/lib/data/topics";
 
@@ -278,6 +279,16 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
         ? "quiz"
         : "read";
   const current = ["paste", "read", "quiz", "tutor"].indexOf(stage);
+
+  // When the learner reaches the tutor (feedback) stage, auto-cross-off a
+  // planned "reading" task for this week, if one was scheduled.
+  const autoCompletedRef = useRef(false);
+  useEffect(() => {
+    if (stage === "tutor" && !autoCompletedRef.current) {
+      autoCompletedRef.current = true;
+      void recordSkillCompletion("reading");
+    }
+  }, [stage]);
 
   async function generate() {
     const pasted = draft.trim();

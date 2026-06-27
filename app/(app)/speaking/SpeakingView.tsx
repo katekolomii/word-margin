@@ -7,9 +7,7 @@ import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
 import { recordSession } from "@/app/(app)/_actions/progress";
-
-const TRANSCRIPT =
-  "So, my morning routine. I am usually wake up at seven o'clock and I drink a coffee. After that I am going to the gym for one hour. I think exercise give me energy for the all day, so I try to do it every morning before work.";
+import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
 
 const LABEL = {
   fontSize: 11,
@@ -138,7 +136,12 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
+  const [error, setError] = useState<string | null>(null);
   const startedAt = useRef<number>(0);
+  const completedRef = useRef(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const stage = !topic ? "topic" : !feedback ? "record" : "feedback";
   const current = ["topic", "record", "feedback", "cards"].indexOf(stage);
@@ -149,30 +152,91 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
     return () => clearInterval(id);
   }, [phase]);
 
-  function start() {
+  // Release the mic stream if the component unmounts mid-recording.
+  useEffect(() => {
+    return () => streamRef.current?.getTracks().forEach((t) => t.stop());
+  }, []);
+
+  async function start() {
+    setError(null);
     setSeconds(0);
     setTranscript("");
     setFeedback(null);
-    startedAt.current = Date.now();
-    setPhase("recording");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = () => void finish();
+      recorderRef.current = recorder;
+      startedAt.current = Date.now();
+      recorder.start();
+      setPhase("recording");
+    } catch {
+      setError("Microphone access was blocked. Allow it and try again.");
+      setPhase("idle");
+    }
   }
 
-  async function stop() {
+  function stop() {
+    const recorder = recorderRef.current;
+    if (!recorder) return;
     setPhase("transcribing");
-    await new Promise((r) => setTimeout(r, 1400));
-    setTranscript(TRANSCRIPT);
-    const t0 = startedAt.current || Date.now();
-    const fb = await checkWriting(topic, TRANSCRIPT, userLevel);
-    setFeedback(fb);
-    setAdded({});
-    setDismissed({});
-    setPhase("idle");
-    const mins = (Date.now() - t0) / 60000;
-    recordSession("speaking", mins);
-    setTimeout(() => {
-      const el = document.getElementById("sp-feedback");
-      if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
-    }, 60);
+    recorder.stop(); // fires onstop → finish()
+  }
+
+  async function finish() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    const blob = new Blob(chunksRef.current, {
+      type: recorderRef.current?.mimeType || "audio/webm",
+    });
+    chunksRef.current = [];
+
+    try {
+      const form = new FormData();
+      form.append("file", blob, "answer.webm");
+      const res = await fetch("/api/speaking/transcribe", {
+        method: "POST",
+        body: form,
+      });
+      const data = await res.json().catch(() => null);
+      const text = String(data?.text ?? "").trim();
+      if (!res.ok || !text) {
+        setError(
+          data?.error ??
+            "Couldn't hear that clearly — please record again and speak up.",
+        );
+        setPhase("idle");
+        return;
+      }
+
+      setTranscript(text);
+      const t0 = startedAt.current || Date.now();
+      const fb = await checkWriting(topic, text, userLevel);
+      setFeedback(fb);
+      setAdded({});
+      setDismissed({});
+      setPhase("idle");
+      const mins = (Date.now() - t0) / 60000;
+      recordSession("speaking", mins);
+      // Reaching feedback records a "speaking" completion (crosses off a planned
+      // task, or logs an ad-hoc one). Guard so re-recording doesn't double-count.
+      if (!completedRef.current) {
+        completedRef.current = true;
+        void recordSkillCompletion("speaking");
+      }
+      setTimeout(() => {
+        const el = document.getElementById("sp-feedback");
+        if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
+      }, 60);
+    } catch {
+      setError("Couldn't transcribe your recording. Please try again.");
+      setPhase("idle");
+    }
   }
 
   return (
@@ -196,6 +260,11 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
             <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 11.5, fontWeight: 600, color: "var(--text3)" }}>Level {userLevel}</span>
           </div>
           <Recorder phase={phase} seconds={seconds} onStart={start} onStop={stop} />
+          {error && (
+            <div style={{ marginTop: 12, borderRadius: "var(--radius-md)", border: ".5px solid var(--rose-line)", background: "var(--rose-dim)", padding: "10px 14px", fontSize: 12.5, color: "var(--rose)" }}>
+              {error}
+            </div>
+          )}
         </div>
       )}
 

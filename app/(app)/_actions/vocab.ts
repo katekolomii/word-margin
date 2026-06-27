@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
 import type { VocabStatus, VocabSrs } from "@/lib/vocab";
@@ -92,6 +93,70 @@ export async function setWordStatus(
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not update word." };
+  }
+}
+
+/** Create a standalone category (a filter that needn't have words yet). */
+export async function addVocabCategory(name: string): Promise<ActionResult> {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, error: "Connect Firebase to create categories." };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, error: "You must be signed in." };
+
+  const tag = String(name).trim().slice(0, 24);
+  if (!tag) return { ok: false, error: "Enter a category name." };
+
+  try {
+    await adminDb()
+      .collection("vocab_categories")
+      .doc(user.uid)
+      .set({ names: FieldValue.arrayUnion(tag) }, { merge: true });
+    revalidatePath("/");
+    revalidatePath("/words");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not create category." };
+  }
+}
+
+/** Remove a category: drops it from the standalone list and untags any words. */
+export async function deleteVocabCategory(name: string): Promise<ActionResult> {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, error: "Connect Firebase to update categories." };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, error: "You must be signed in." };
+
+  try {
+    const db = adminDb();
+    // 1) remove from the standalone category list
+    await db
+      .collection("vocab_categories")
+      .doc(user.uid)
+      .set({ names: FieldValue.arrayRemove(name) }, { merge: true });
+
+    // 2) untag any words carrying it (userId-only query → no composite index)
+    const snap = await db
+      .collection("vocab_words")
+      .where("userId", "==", user.uid)
+      .get();
+    const batch = db.batch();
+    let changed = false;
+    for (const d of snap.docs) {
+      const tags = (d.data().tags as string[] | undefined) ?? [];
+      if (tags.includes(name)) {
+        batch.update(d.ref, { tags: tags.filter((t) => t !== name) });
+        changed = true;
+      }
+    }
+    if (changed) await batch.commit();
+
+    revalidatePath("/");
+    revalidatePath("/words");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not remove category." };
   }
 }
 

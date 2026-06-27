@@ -1,5 +1,6 @@
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
+import { SECTIONS, addDays, getMonday, toISODate } from "@/lib/planner";
 
 export type DashboardStats = {
   completed: number;
@@ -19,7 +20,11 @@ export type WeeklyActivity = {
   rangeLabel: string;
 };
 
-/** Design-reference numbers, used until the backend tables exist. */
+/**
+ * Design-reference numbers, shown ONLY in the local-dev preview (Firebase not
+ * configured or signed out). A real signed-in user always sees their own data,
+ * which starts at zero on a fresh account and grows as tasks get completed.
+ */
 const FALLBACK_STATS: DashboardStats = {
   completed: 15,
   hours: 29,
@@ -36,20 +41,29 @@ const FALLBACK_WEEKLY: WeeklyActivity = {
     { day: "Thu", height: 62, color: "violet" },
     { day: "Fri", height: 68, color: "violet" },
     { day: "Sat", height: 82, color: "violet" },
-    { day: "Sun", height: 0,  color: "dim" },
+    { day: "Sun", height: 0, color: "dim" },
   ],
   percentComplete: 64,
   rangeLabel: "May 27 – Jun 3",
 };
 
-/** Bar height in px for the 90px chart; max value maps to ~82px. */
+/** A fresh signed-in account: everything at zero. */
+const ZERO_STATS: DashboardStats = {
+  completed: 0,
+  hours: 0,
+  wordsSaved: 0,
+  wordsThisWeek: 0,
+  streak: 0,
+};
+
+/** Bar height in px for the 90px chart; a full day maps to ~82px. */
 const MAX_BAR_PX = 82;
 
-/** dim = no activity, cobalt = light day (<50% of week's peak), violet = strong day. */
-function activityColor(minutes: number, max: number): BarColor {
-  if (minutes === 0) return "dim";
-  return minutes / max >= 0.5 ? "violet" : "cobalt";
-}
+/** Completed tasks in a single day that fill a bar to full height. */
+const TASKS_FOR_FULL_BAR = 5;
+
+/** Default weekly sessions per section when the user hasn't set targets. */
+const DEFAULT_SECTION_TARGET = 3;
 
 function isoDaysAgo(n: number): string {
   const d = new Date();
@@ -57,17 +71,26 @@ function isoDaysAgo(n: number): string {
   return d.toISOString();
 }
 
-function dateDaysAgo(n: number): string {
-  return isoDaysAgo(n).slice(0, 10);
+/** The seven days of the current (Monday-start) week, as keys + short labels. */
+function currentWeek(): { monday: Date; days: { key: string; label: string }[] } {
+  const monday = getMonday(new Date());
+  const fmt = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(monday, i);
+    return { key: toISODate(d), label: fmt.format(d) };
+  });
+  return { monday, days };
 }
 
-function formatUtcDate(day: string): Date {
-  return new Date(`${day}T00:00:00Z`);
+function weekRangeLabel(monday: Date): string {
+  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  return `${fmt.format(monday)} – ${fmt.format(addDays(monday, 6))}`;
 }
 
 /**
  * Lifetime totals + words-saved counts for the three stat cards and the
- * greeting streak. Falls back to the design numbers when unconfigured.
+ * greeting streak. New accounts read as all-zero; the design fallback is only
+ * used for the unconfigured local-dev preview.
  */
 export async function getStats(): Promise<DashboardStats> {
   if (!isFirebaseConfigured()) return FALLBACK_STATS;
@@ -78,35 +101,35 @@ export async function getStats(): Promise<DashboardStats> {
   try {
     const db = adminDb();
     const vocab = db.collection("vocab_words").where("userId", "==", user.uid);
-    const [statSnap, totalSnap, weekSnap] = await Promise.all([
+    const [statSnap, totalSnap, weekSnap, tasksSnap] = await Promise.all([
       db.collection("learning_stats").doc(user.uid).get(),
       vocab.count().get(),
       vocab.where("createdAt", ">=", isoDaysAgo(7)).count().get(),
+      db
+        .collection("tasks_completed")
+        .where("userId", "==", user.uid)
+        .count()
+        .get(),
     ]);
 
-    const wordsSaved = totalSnap.data().count;
-    const wordsThisWeek = weekSnap.data().count;
     const row = statSnap.data();
 
-    if (!row) {
-      return { ...FALLBACK_STATS, wordsSaved, wordsThisWeek };
-    }
-
     return {
-      completed: row.totalTasks ?? FALLBACK_STATS.completed,
-      hours: Math.round((row.totalMinutes ?? 0) / 60),
-      wordsSaved,
-      wordsThisWeek,
-      streak: row.currentStreak ?? FALLBACK_STATS.streak,
+      completed: tasksSnap.data().count,
+      hours: Math.round((row?.totalMinutes ?? 0) / 60),
+      wordsSaved: totalSnap.data().count,
+      wordsThisWeek: weekSnap.data().count,
+      streak: row?.currentStreak ?? 0,
     };
   } catch {
-    return FALLBACK_STATS;
+    return ZERO_STATS;
   }
 }
 
 /**
- * The last 7 days of study minutes, scaled to bar heights, plus the weekly
- * goal completion percentage and a formatted date range.
+ * This week's activity, driven by the number of completed tasks per day. A
+ * fresh account shows seven empty bars at 0%; bars grow as tasks are completed
+ * and the progress bar tracks completed sessions against the weekly plan.
  */
 export async function getWeeklyActivity(): Promise<WeeklyActivity> {
   if (!isFirebaseConfigured()) return FALLBACK_WEEKLY;
@@ -114,51 +137,66 @@ export async function getWeeklyActivity(): Promise<WeeklyActivity> {
   const user = await getUser();
   if (!user) return FALLBACK_WEEKLY;
 
+  const { monday, days } = currentWeek();
+  const start = days[0].key;
+  const end = toISODate(addDays(monday, 7));
+  const rangeLabel = weekRangeLabel(monday);
+
+  const zeroWeek: WeeklyActivity = {
+    bars: days.map((d) => ({ day: d.label, height: 0, color: "dim" })),
+    percentComplete: 0,
+    rangeLabel,
+  };
+
   try {
     const db = adminDb();
-    const [daysSnap, statSnap] = await Promise.all([
-      db
-        .collection("study_days")
-        .where("userId", "==", user.uid)
-        .where("day", ">=", dateDaysAgo(6))
-        .orderBy("day", "asc")
-        .get(),
-      db.collection("learning_stats").doc(user.uid).get(),
+    const [taskSnap, targetSnap] = await Promise.all([
+      // userId-only query (no composite index needed); filter the week in JS.
+      db.collection("tasks_completed").where("userId", "==", user.uid).get(),
+      db.collection("planner_targets").where("userId", "==", user.uid).get(),
     ]);
 
-    const days = daysSnap.docs.map(
-      (d) => d.data() as { day: string; minutes: number },
+    // Count completed tasks per day and per section within the current week.
+    const perDay = new Map<string, number>();
+    const perSection = new Map<string, number>();
+    for (const doc of taskSnap.docs) {
+      const data = doc.data() as { completedAt?: string; section?: string };
+      const dayKey = String(data.completedAt ?? "").slice(0, 10);
+      if (dayKey < start || dayKey >= end) continue;
+      perDay.set(dayKey, (perDay.get(dayKey) ?? 0) + 1);
+      const section = String(data.section ?? "");
+      perSection.set(section, (perSection.get(section) ?? 0) + 1);
+    }
+
+    const bars: WeeklyBar[] = days.map((d) => {
+      const count = perDay.get(d.key) ?? 0;
+      const ratio = Math.min(1, count / TASKS_FOR_FULL_BAR);
+      return {
+        day: d.label,
+        height: Math.round(ratio * MAX_BAR_PX),
+        color: count === 0 ? "dim" : ratio >= 0.5 ? "violet" : "cobalt",
+      };
+    });
+
+    // Weekly plan % = completed sessions (capped per section) / total target.
+    const targetMap = new Map<string, number>(
+      targetSnap.docs.map((d) => [
+        d.data().section as string,
+        d.data().target as number,
+      ]),
     );
-    if (days.length === 0) return FALLBACK_WEEKLY;
-
-    const max = Math.max(...days.map((d) => d.minutes), 1);
-    const weekdayFmt = new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      timeZone: "UTC",
-    });
-
-    const bars: WeeklyBar[] = days.map((d) => ({
-      day: weekdayFmt.format(formatUtcDate(d.day)),
-      height: Math.round((d.minutes / max) * MAX_BAR_PX),
-      color: activityColor(d.minutes, max),
-    }));
-
-    const totalMinutes = days.reduce((sum, d) => sum + d.minutes, 0);
-    const goal =
-      statSnap.data()?.weeklyGoalMinutes || Math.max(totalMinutes, 1);
-    const percentComplete = Math.min(100, Math.round((totalMinutes / goal) * 100));
-
-    const rangeFmt = new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-    const rangeLabel = `${rangeFmt.format(formatUtcDate(days[0].day))} – ${rangeFmt.format(
-      formatUtcDate(days[days.length - 1].day),
-    )}`;
+    let done = 0;
+    let goal = 0;
+    for (const section of SECTIONS) {
+      const target = targetMap.get(section) ?? DEFAULT_SECTION_TARGET;
+      goal += target;
+      done += Math.min(perSection.get(section) ?? 0, target);
+    }
+    const percentComplete =
+      goal > 0 ? Math.min(100, Math.round((done / goal) * 100)) : 0;
 
     return { bars, percentComplete, rangeLabel };
   } catch {
-    return FALLBACK_WEEKLY;
+    return zeroWeek;
   }
 }

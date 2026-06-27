@@ -27,34 +27,40 @@ export async function GET(request: Request) {
   try {
     const db = adminDb();
     const [actSnap, taskSnap] = await Promise.all([
+      // No orderBy → avoids a composite index; we sort by createdAt in JS.
       db
         .collection("planner_activities")
         .where("userId", "==", user.uid)
         .where("weekStart", "==", start)
-        .orderBy("createdAt", "asc")
         .get(),
-      db
-        .collection("tasks_completed")
-        .where("userId", "==", user.uid)
-        .where("completedAt", ">=", start)
-        .where("completedAt", "<", end)
-        .get(),
+      // userId-only query (no composite index needed); filter the week in JS.
+      db.collection("tasks_completed").where("userId", "==", user.uid).get(),
     ]);
 
-    const completedSections = new Set(
-      taskSnap.docs.map((d) => d.data().section as string),
-    );
+    const completedIds = new Set<string>();
+    for (const d of taskSnap.docs) {
+      const t = d.data() as { activityId?: string; completedAt?: string };
+      const dayKey = String(t.completedAt ?? "").slice(0, 10);
+      if (dayKey < start || dayKey >= end) continue;
+      if (t.activityId) completedIds.add(t.activityId);
+    }
 
-    const activities: PlannedActivity[] = actSnap.docs.map((d) => {
-      const a = d.data();
-      return {
-        id: d.id,
-        section: a.section as Section,
-        dayOfWeek: a.dayOfWeek as DayOfWeek,
-        weekStart: a.weekStart as string,
-        completed: completedSections.has(a.section as string),
-      };
-    });
+    const activities: PlannedActivity[] = actSnap.docs
+      .sort((a, b) =>
+        String(a.data().createdAt ?? "").localeCompare(
+          String(b.data().createdAt ?? ""),
+        ),
+      )
+      .map((d) => {
+        const a = d.data();
+        return {
+          id: d.id,
+          section: a.section as Section,
+          dayOfWeek: a.dayOfWeek as DayOfWeek,
+          weekStart: a.weekStart as string,
+          completed: completedIds.has(d.id),
+        };
+      });
 
     return NextResponse.json({ activities });
   } catch (e) {

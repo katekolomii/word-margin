@@ -18,12 +18,14 @@ export default function WeekGrid({
   today,
   onAddClick,
   onRemove,
+  onToggleComplete,
 }: {
   monday: Date;
   activities: PlannedActivity[];
   today: Date;
   onAddClick: (day: DayOfWeek) => void;
   onRemove: (id: string) => void;
+  onToggleComplete: (activity: PlannedActivity) => void;
 }) {
   const todayISO = toISODate(today);
 
@@ -65,7 +67,12 @@ export default function WeekGrid({
 
             <div className="flex flex-1 flex-col gap-[5px] p-2">
               {dayActivities.map((a) => (
-                <ActivityPill key={a.id} activity={a} onRemove={onRemove} />
+                <ActivityPill
+                  key={a.id}
+                  activity={a}
+                  onRemove={onRemove}
+                  onToggleComplete={onToggleComplete}
+                />
               ))}
               <button
                 type="button"

@@ -13,7 +13,24 @@ export type NewWord = {
   pos: string;
   definition: string;
   status: VocabStatus;
+  tags?: string[];
 };
+
+/** Trim, de-dupe, drop empties, and cap length so tags stay tidy. */
+function cleanTags(tags: string[] | undefined): string[] {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    const tag = String(raw).trim().slice(0, 24);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out.slice(0, 12);
+}
 
 /** Insert a new saved word for the signed-in user. */
 export async function addWord(input: NewWord): Promise<ActionResult> {
@@ -38,6 +55,7 @@ export async function addWord(input: NewWord): Promise<ActionResult> {
       definition,
       status: input.status,
       level: "B2",
+      tags: cleanTags(input.tags),
       createdAt: new Date().toISOString(),
       srs: defaultSrs(),
     });
@@ -74,6 +92,32 @@ export async function setWordStatus(
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not update word." };
+  }
+}
+
+/** Replace a word's custom categories (tags). */
+export async function setWordTags(
+  id: string,
+  tags: string[],
+): Promise<ActionResult> {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, error: "Connect Firebase to update categories." };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, error: "You must be signed in to update words." };
+
+  try {
+    const ref = adminDb().collection("vocab_words").doc(id);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data()?.userId !== user.uid) {
+      return { ok: false, error: "Word not found." };
+    }
+    await ref.update({ tags: cleanTags(tags) });
+    revalidatePath("/");
+    revalidatePath("/words");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not update categories." };
   }
 }
 

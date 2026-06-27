@@ -157,6 +157,41 @@ export default function PlannerView({
     }
   }
 
+  async function toggleComplete(activity: PlannedActivity) {
+    const next = !activity.completed;
+    // Optimistically flip the activity + its section's completed count.
+    setActivities((as) =>
+      as.map((a) => (a.id === activity.id ? { ...a, completed: next } : a)),
+    );
+    setTargets((ts) =>
+      ts.map((t) =>
+        t.section === activity.section
+          ? { ...t, completed: Math.max(0, t.completed + (next ? 1 : -1)) }
+          : t,
+      ),
+    );
+    try {
+      const res = await fetch(
+        `/api/planner/activities/${activity.id}/complete`,
+        { method: next ? "POST" : "DELETE" },
+      );
+      if (!res.ok) throw new Error();
+    } catch {
+      // Revert on failure.
+      setActivities((as) =>
+        as.map((a) => (a.id === activity.id ? { ...a, completed: !next } : a)),
+      );
+      setTargets((ts) =>
+        ts.map((t) =>
+          t.section === activity.section
+            ? { ...t, completed: Math.max(0, t.completed + (next ? -1 : 1)) }
+            : t,
+        ),
+      );
+      setError("Could not update task.");
+    }
+  }
+
   async function updateTarget(section: Section, target: number) {
     const prev = targets;
     setTargets((ts) =>
@@ -207,8 +242,8 @@ export default function PlannerView({
         onToday={() => goto(getMonday(new Date()))}
       />
       <div className="mb-6 text-[12px] text-text3">
-        Schedule activities and set targets. Completion tracks automatically when
-        you finish a session.
+        Schedule activities and set targets. Tap a task&apos;s circle to mark it
+        done — completed tasks feed your weekly progress on the home page.
       </div>
 
       {error && (
@@ -262,6 +297,7 @@ export default function PlannerView({
               today={today}
               onAddClick={openAdd}
               onRemove={removeActivity}
+              onToggleComplete={toggleComplete}
             />
           </div>
 

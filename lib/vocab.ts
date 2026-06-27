@@ -17,6 +17,8 @@ export type VocabWord = {
   def: string;
   status: VocabStatus;
   level: string;
+  /** User-defined categories used for filtering in the vocabulary browser. */
+  tags: string[];
   srs?: VocabSrs;
 };
 
@@ -40,6 +42,7 @@ type VocabDoc = {
   definition: string;
   status: VocabStatus;
   level: string;
+  tags?: string[];
   srs?: VocabSrs;
 };
 
@@ -84,6 +87,7 @@ export async function getVocabWords(): Promise<VocabResult> {
         def: r.definition,
         status: r.status,
         level: r.level,
+        tags: Array.isArray(r.tags) ? r.tags : [],
         srs: mapSrs(r.srs),
       };
     });

@@ -4,7 +4,24 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { FlashcardIcon } from "./icons";
 import type { VocabStatus, VocabWord } from "@/lib/vocab";
-import { addWord, setWordStatus, deleteWord } from "../_actions/vocab";
+import {
+  addWord,
+  setWordStatus,
+  setWordTags,
+  deleteWord,
+} from "../_actions/vocab";
+
+/** Parse a comma-separated category string into clean tags. */
+function parseTags(input: string): string[] {
+  return Array.from(
+    new Set(
+      input
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ),
+  );
+}
 
 const badgeLabel: Record<VocabStatus, string> = {
   mastered: "mastered",
@@ -17,10 +34,6 @@ const badgeClass: Record<VocabStatus, string> = {
   new: "bg-rose-dim text-rose",
   reviewing: "bg-cobalt-dim text-cobalt",
 };
-
-type Filter = "all" | "new" | "reviewing" | "mastered" | "B2";
-
-const filters: Filter[] = ["all", "new", "reviewing", "mastered", "B2"];
 
 /** Clicking a status badge advances new → reviewing → mastered → new. */
 const STATUS_CYCLE: VocabStatus[] = ["new", "reviewing", "mastered"];
@@ -41,7 +54,7 @@ export default function VocabBrowser({
   source: "firestore" | "fallback";
   variant?: "section" | "page";
 }) {
-  const [active, setActive] = useState<Filter>("all");
+  const [active, setActive] = useState<string>("all");
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -51,26 +64,39 @@ export default function VocabBrowser({
   const [pos, setPos] = useState(POS_OPTIONS[0]);
   const [definition, setDefinition] = useState("");
   const [status, setStatus] = useState<VocabStatus>("new");
+  const [tagsInput, setTagsInput] = useState("");
 
-  // "all" shows everything; "B2" narrows by CEFR level; the rest by status.
+  // Inline "add category" editor: which word is open + its draft text.
+  const [tagEditFor, setTagEditFor] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState("");
+
+  // Filter chips are built from the categories the user has actually created.
+  const allTags = Array.from(new Set(words.flatMap((w) => w.tags))).sort((a, b) =>
+    a.localeCompare(b),
+  );
+
+  // "all" shows everything; any other filter narrows to that category.
   const visible =
-    active === "all"
-      ? words
-      : active === "B2"
-        ? words.filter((w) => w.level === "B2")
-        : words.filter((w) => w.status === active);
+    active === "all" ? words : words.filter((w) => w.tags.includes(active));
 
   function resetForm() {
     setWord("");
     setPos(POS_OPTIONS[0]);
     setDefinition("");
     setStatus("new");
+    setTagsInput("");
   }
 
   function handleAdd() {
     setNotice(null);
     startTransition(async () => {
-      const res = await addWord({ word, pos, definition, status });
+      const res = await addWord({
+        word,
+        pos,
+        definition,
+        status,
+        tags: parseTags(tagsInput),
+      });
       if (res.ok) {
         resetForm();
         setAdding(false);
@@ -78,6 +104,29 @@ export default function VocabBrowser({
         setNotice(res.error ?? "Could not save word.");
       }
     });
+  }
+
+  function saveTags(w: VocabWord, tags: string[]) {
+    setNotice(null);
+    startTransition(async () => {
+      const res = await setWordTags(w.id, tags);
+      if (!res.ok) setNotice(res.error ?? "Could not update categories.");
+    });
+  }
+
+  function addTag(w: VocabWord) {
+    const tag = tagDraft.trim();
+    setTagEditFor(null);
+    setTagDraft("");
+    if (!tag || w.tags.some((t) => t.toLowerCase() === tag.toLowerCase())) return;
+    saveTags(w, [...w.tags, tag]);
+  }
+
+  function removeTag(w: VocabWord, tag: string) {
+    saveTags(
+      w,
+      w.tags.filter((t) => t !== tag),
+    );
   }
 
   function handleCycleStatus(w: VocabWord) {
@@ -155,6 +204,12 @@ export default function VocabBrowser({
             placeholder="definition"
             className="mb-[10px] w-full rounded-[8px] border-[.5px] border-border2 bg-bg px-3 py-2 text-[13px] text-text outline-none placeholder:text-text3 focus:border-border"
           />
+          <input
+            value={tagsInput}
+            onChange={(e) => setTagsInput(e.target.value)}
+            placeholder="categories, comma separated (e.g. travel, idioms)"
+            className="mb-[10px] w-full rounded-[8px] border-[.5px] border-border2 bg-bg px-3 py-2 text-[13px] text-text outline-none placeholder:text-text3 focus:border-border"
+          />
           <div className="flex items-center justify-between gap-2">
             <select
               value={status}
@@ -177,8 +232,8 @@ export default function VocabBrowser({
         </div>
       )}
 
-      <div className="mb-[14px] flex gap-[7px]">
-        {filters.map((f) => {
+      <div className="mb-[14px] flex flex-wrap items-center gap-[7px]">
+        {["all", ...allTags].map((f) => {
           const on = active === f;
           return (
             <button
@@ -196,6 +251,11 @@ export default function VocabBrowser({
             </button>
           );
         })}
+        {allTags.length === 0 && (
+          <span className="text-[11px] text-text3">
+            Add categories to a word below to create your own filters.
+          </span>
+        )}
       </div>
 
       {visible.length === 0 ? (
@@ -239,6 +299,54 @@ export default function VocabBrowser({
               <div className="mb-px font-serif text-[15px] font-normal text-text">{w.word}</div>
               <div className="mb-[6px] text-[9px] uppercase tracking-[.06em] text-text3">{w.pos}</div>
               <div className="text-[11px] leading-[1.5] text-text2">{w.def}</div>
+
+              <div className="mt-[8px] flex flex-wrap items-center gap-[4px]">
+                {w.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-[3px] rounded-[6px] bg-violet-dim px-[6px] py-[2px] text-[9px] text-violet"
+                  >
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => removeTag(w, tag)}
+                      disabled={pending}
+                      aria-label={`Remove ${tag}`}
+                      className="leading-none text-violet/60 hover:text-rose"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                {tagEditFor === w.id ? (
+                  <input
+                    autoFocus
+                    value={tagDraft}
+                    onChange={(e) => setTagDraft(e.target.value)}
+                    onBlur={() => addTag(w)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") addTag(w);
+                      if (e.key === "Escape") {
+                        setTagEditFor(null);
+                        setTagDraft("");
+                      }
+                    }}
+                    placeholder="category"
+                    className="w-[78px] rounded-[6px] border-[.5px] border-border2 bg-bg px-[6px] py-[2px] text-[9px] text-text outline-none focus:border-border"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTagEditFor(w.id);
+                      setTagDraft("");
+                    }}
+                    className="rounded-[6px] border-[.5px] border-dashed border-border2 px-[6px] py-[2px] text-[9px] text-text3 transition-colors hover:border-violet hover:text-violet"
+                  >
+                    + category
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

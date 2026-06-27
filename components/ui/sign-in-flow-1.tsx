@@ -205,16 +205,29 @@ const DotMatrix: React.FC<DotMatrixProps> = ({
           float opacity = step(0.0, st.x);
           opacity *= step(0.0, st.y);
 
-          vec2 st2 = vec2(int(st.x / u_total_size), int(st.y / u_total_size));
+          vec2 cell = vec2(int(st.x / u_total_size), int(st.y / u_total_size));
 
-          float frequency = 5.0;
-          float show_offset = random(st2);
-          float rand = random(st2 * floor((u_time / frequency) + show_offset + frequency));
-          opacity *= u_opacities[int(rand * 10.0)];
+          float rng1 = random(cell);
+          float rng2 = random(cell * 2.3 + 1.7);
+          float rng3 = random(cell * 0.7 + 3.1);
+
+          float speed = 0.6 + rng2 * 1.4;
+          float phase = rng3 * 6.28318;
+          float sparkle = 0.5 + 0.5 * sin(u_time * speed + phase);
+
+          float wave = 0.5 + 0.5 * sin(cell.x * 0.35 + cell.y * 0.18 - u_time * 1.1);
+
+          vec2 gridCenter = u_resolution * 0.5 / u_total_size;
+          float dist = length(cell - gridCenter) * 0.25;
+          float ripple = 0.5 + 0.5 * sin(dist - u_time * 1.6);
+
+          float brightness = sparkle * 0.40 + wave * 0.35 + ripple * 0.25;
+
+          opacity *= 0.01 + brightness * 0.37;
           opacity *= 1.0 - step(u_dot_size / u_total_size, fract(st.x / u_total_size));
           opacity *= 1.0 - step(u_dot_size / u_total_size, fract(st.y / u_total_size));
 
-          vec3 color = u_colors[int(show_offset * 6.0)];
+          vec3 color = u_colors[int(rng1 * 6.0)];
 
           fragColor = vec4(color, opacity);
           ${shader}

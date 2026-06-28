@@ -25,12 +25,8 @@ export async function GET(request: Request) {
     const db = adminDb();
     const [targetSnap, taskSnap] = await Promise.all([
       db.collection("planner_targets").where("userId", "==", user.uid).get(),
-      db
-        .collection("tasks_completed")
-        .where("userId", "==", user.uid)
-        .where("completedAt", ">=", start)
-        .where("completedAt", "<", end)
-        .get(),
+      // userId-only query (no composite index needed); filter the week in JS.
+      db.collection("tasks_completed").where("userId", "==", user.uid).get(),
     ]);
 
     const targetMap = new Map<string, number>(
@@ -41,7 +37,10 @@ export async function GET(request: Request) {
     );
     const completedCounts = new Map<string, number>();
     for (const d of taskSnap.docs) {
-      const section = d.data().section as string;
+      const t = d.data() as { section?: string; completedAt?: string };
+      const dayKey = String(t.completedAt ?? "").slice(0, 10);
+      if (dayKey < start || dayKey >= end) continue;
+      const section = String(t.section ?? "");
       completedCounts.set(section, (completedCounts.get(section) ?? 0) + 1);
     }
 

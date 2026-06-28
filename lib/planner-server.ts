@@ -39,18 +39,14 @@ export async function loadPlannerWeek(
   try {
     const db = adminDb();
     const [actSnap, taskSnap, targetSnap, notesSnap] = await Promise.all([
+      // No orderBy → avoids a composite index; we sort by createdAt in JS.
       db
         .collection("planner_activities")
         .where("userId", "==", user.uid)
         .where("weekStart", "==", start)
-        .orderBy("createdAt", "asc")
         .get(),
-      db
-        .collection("tasks_completed")
-        .where("userId", "==", user.uid)
-        .where("completedAt", ">=", start)
-        .where("completedAt", "<", end)
-        .get(),
+      // userId-only query (no composite index needed); filter the week in JS.
+      db.collection("tasks_completed").where("userId", "==", user.uid).get(),
       db
         .collection("planner_targets")
         .where("userId", "==", user.uid)
@@ -58,11 +54,18 @@ export async function loadPlannerWeek(
       db.collection("planner_weeks").doc(`${user.uid}_${start}`).get(),
     ]);
 
-    const completedSections = new Set<string>();
+    const completedIds = new Set<string>();
     const completedCounts = new Map<string, number>();
     for (const doc of taskSnap.docs) {
-      const section = doc.data().section as string;
-      completedSections.add(section);
+      const t = doc.data() as {
+        activityId?: string;
+        section?: string;
+        completedAt?: string;
+      };
+      const dayKey = String(t.completedAt ?? "").slice(0, 10);
+      if (dayKey < start || dayKey >= end) continue;
+      if (t.activityId) completedIds.add(t.activityId);
+      const section = String(t.section ?? "");
       completedCounts.set(section, (completedCounts.get(section) ?? 0) + 1);
     }
 
@@ -73,16 +76,22 @@ export async function loadPlannerWeek(
       ]),
     );
 
-    const activities: PlannedActivity[] = actSnap.docs.map((d) => {
-      const a = d.data();
-      return {
-        id: d.id,
-        section: a.section as Section,
-        dayOfWeek: a.dayOfWeek as DayOfWeek,
-        weekStart: a.weekStart as string,
-        completed: completedSections.has(a.section as string),
-      };
-    });
+    const activities: PlannedActivity[] = actSnap.docs
+      .sort((a, b) =>
+        String(a.data().createdAt ?? "").localeCompare(
+          String(b.data().createdAt ?? ""),
+        ),
+      )
+      .map((d) => {
+        const a = d.data();
+        return {
+          id: d.id,
+          section: a.section as Section,
+          dayOfWeek: a.dayOfWeek as DayOfWeek,
+          weekStart: a.weekStart as string,
+          completed: completedIds.has(d.id),
+        };
+      });
 
     const targets: WeeklyTarget[] = SECTIONS.map((section) => ({
       section,

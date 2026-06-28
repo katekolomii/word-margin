@@ -17,6 +17,8 @@ export type VocabWord = {
   def: string;
   status: VocabStatus;
   level: string;
+  /** User-defined categories used for filtering in the vocabulary browser. */
+  tags: string[];
   srs?: VocabSrs;
 };
 
@@ -40,6 +42,7 @@ type VocabDoc = {
   definition: string;
   status: VocabStatus;
   level: string;
+  tags?: string[];
   srs?: VocabSrs;
 };
 
@@ -84,6 +87,7 @@ export async function getVocabWords(): Promise<VocabResult> {
         def: r.definition,
         status: r.status,
         level: r.level,
+        tags: Array.isArray(r.tags) ? r.tags : [],
         srs: mapSrs(r.srs),
       };
     });
@@ -91,5 +95,30 @@ export async function getVocabWords(): Promise<VocabResult> {
     return { words, total: words.length, source: "firestore" };
   } catch {
     return EMPTY_RESULT;
+  }
+}
+
+/**
+ * The signed-in user's standalone categories — ones they created via the "+"
+ * button, which may not be attached to any word yet. Word tags are merged with
+ * these in the UI to build the filter chips.
+ */
+export async function getVocabCategories(): Promise<string[]> {
+  if (!isFirebaseConfigured()) return [];
+
+  const user = await getUser();
+  if (!user) return [];
+
+  try {
+    const snap = await adminDb()
+      .collection("vocab_categories")
+      .doc(user.uid)
+      .get();
+    const names = snap.data()?.names;
+    return Array.isArray(names)
+      ? names.filter((n): n is string => typeof n === "string")
+      : [];
+  } catch {
+    return [];
   }
 }

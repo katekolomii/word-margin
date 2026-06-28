@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { recordSession } from "@/app/(app)/_actions/progress";
+import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
 import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
@@ -487,6 +488,16 @@ export default function ListeningView() {
         : "listen";
   const current = ["add", "listen", "quiz", "tutor"].indexOf(stage);
   const transcriptText = lines.map((l) => l.s).join(" ");
+
+  // Auto-cross-off a planned "listening" task when the tutor (feedback) stage
+  // is reached, if one was scheduled this week.
+  const autoCompletedRef = useRef(false);
+  useEffect(() => {
+    if (stage === "tutor" && !autoCompletedRef.current) {
+      autoCompletedRef.current = true;
+      void recordSkillCompletion("listening");
+    }
+  }, [stage]);
 
   useEffect(() => {
     // The YouTube player drives time itself; only the sample needs the fake clock.

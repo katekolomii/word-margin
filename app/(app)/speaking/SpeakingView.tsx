@@ -6,8 +6,10 @@ import { Stepper, type Step } from "@/components/skills/Stepper";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
+import { TopicPicker } from "@/components/skills/TopicPicker";
 import { recordSession } from "@/app/(app)/_actions/progress";
 import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
+import { addWord } from "@/app/(app)/_actions/vocab";
 
 const LABEL = {
   fontSize: 11,
@@ -27,42 +29,6 @@ const STEPS: Step[] = [
 
 type Phase = "idle" | "recording" | "transcribing";
 
-function Dropdown({ topic, setTopic, options }: { topic: string; setTopic: (t: string) => void; options: string[] }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div style={{ position: "relative" }}>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", padding: "13px 16px", borderRadius: "var(--radius-lg)", border: ".5px solid var(--border)", background: "var(--bg2)", cursor: "pointer", fontFamily: "var(--font-sans)", fontSize: 14, color: topic ? "var(--text)" : "var(--text3)", textAlign: "left" }}
-      >
-        <span>{topic || "Choose a speaking prompt…"}</span>
-        <Icon name={open ? "chevronUp" : "chevronRight"} size={15} style={{ color: "var(--text3)", flexShrink: 0 }} />
-      </button>
-      {open && (
-        <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 20, background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)", padding: 6 }}>
-          {options.map((t) => (
-            <div
-              key={t}
-              onClick={() => {
-                setTopic(t);
-                setOpen(false);
-              }}
-              style={{ padding: "10px 12px", borderRadius: "var(--radius-md)", cursor: "pointer", fontSize: 13.5, color: topic === t ? "var(--violet)" : "var(--text2)", background: topic === t ? "var(--violet-dim)" : "transparent" }}
-              onMouseEnter={(e) => {
-                if (topic !== t) e.currentTarget.style.background = "var(--bg)";
-              }}
-              onMouseLeave={(e) => {
-                if (topic !== t) e.currentTarget.style.background = "transparent";
-              }}
-            >
-              {t}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function Recorder({
   phase,
@@ -249,7 +215,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
       <Stepper steps={STEPS} current={current} />
 
       <div style={LABEL}>Step 1 — Choose a topic</div>
-      <Dropdown topic={topic} setTopic={setTopic} options={topicList} />
+      <TopicPicker topic={topic} setTopic={setTopic} options={topicList} placeholder="Type your own topic, or pick one below…" />
 
       {topic && (
         <div style={{ marginTop: 24 }}>
@@ -260,6 +226,11 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
             <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 11.5, fontWeight: 600, color: "var(--text3)" }}>Level {userLevel}</span>
           </div>
           <Recorder phase={phase} seconds={seconds} onStart={start} onStop={stop} />
+          {!transcript && phase === "idle" && (
+            <p style={{ marginTop: 10, fontSize: 12, color: "var(--text3)", textAlign: "center" }}>
+              Your browser will ask for microphone permission — allow it when prompted.
+            </p>
+          )}
           {error && (
             <div style={{ marginTop: 12, borderRadius: "var(--radius-md)", border: ".5px solid var(--rose-line)", background: "var(--rose-dim)", padding: "10px 14px", fontSize: 12.5, color: "var(--rose)" }}>
               {error}
@@ -312,7 +283,10 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
                     card={c}
                     added={!!added[i]}
                     dismissed={!!dismissed[i]}
-                    onAdd={() => setAdded((a) => ({ ...a, [i]: true }))}
+                    onAdd={() => {
+                      void addWord({ word: c.correction, pos: "phrase", definition: c.why, status: "new", tags: ["grammar"] });
+                      setAdded((a) => ({ ...a, [i]: true }));
+                    }}
                     onDismiss={() => setDismissed((d) => ({ ...d, [i]: true }))}
                   />
                 ))}

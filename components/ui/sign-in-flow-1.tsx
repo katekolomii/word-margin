@@ -206,28 +206,54 @@ const DotMatrix: React.FC<DotMatrixProps> = ({
           opacity *= step(0.0, st.y);
 
           vec2 cell = vec2(int(st.x / u_total_size), int(st.y / u_total_size));
+          float cellSeed = random(cell);
+          float brightness = 0.0;
 
-          float rng1 = random(cell);
-          float rng2 = random(cell * 2.3 + 1.7);
-          float rng3 = random(cell * 0.7 + 3.1);
+          float MACRO = 18.0;
+          vec2 macroIdx = floor(cell / MACRO);
 
-          float speed = 0.6 + rng2 * 1.4;
-          float phase = rng3 * 6.28318;
-          float sparkle = 0.5 + 0.5 * sin(u_time * speed + phase);
+          for (int mx = -1; mx <= 1; mx++) {
+            for (int my = -1; my <= 1; my++) {
+              vec2 mc = macroIdx + vec2(float(mx), float(my));
 
-          float wave = 0.5 + 0.5 * sin(cell.x * 0.35 + cell.y * 0.18 - u_time * 1.1);
+              float h1 = fract(sin(dot(mc, vec2(127.1, 311.7))) * 43758.5453);
+              float h2 = fract(sin(dot(mc, vec2(269.5, 183.3))) * 43758.5453);
 
-          vec2 gridCenter = u_resolution * 0.5 / u_total_size;
-          float dist = length(cell - gridCenter) * 0.25;
-          float ripple = 0.5 + 0.5 * sin(dist - u_time * 1.6);
+              float cycleDur = 6.0 + h1 * 5.0;
+              float phase    = h2 * 73.9;
+              float t        = mod(u_time + phase, cycleDur) / cycleDur;
 
-          float brightness = sparkle * 0.40 + wave * 0.35 + ripple * 0.25;
+              float cn = floor((u_time + phase) / cycleDur);
+              float h3 = fract(sin(dot(vec2(cn, h1), vec2(311.7, 127.1))) * 43758.5453);
+              float h4 = fract(sin(dot(vec2(cn, h2), vec2(183.3, 269.5))) * 43758.5453);
+              vec2 epicenter = (mc + vec2(h3, h4)) * MACRO;
 
-          opacity *= 0.01 + brightness * 0.37;
+              float d       = length(cell - epicenter);
+              float alive   = 1.0 - step(0.65, t);
+              float activeT = clamp(t / 0.65, 0.0, 1.0);
+              float maxR    = 10.0 + h1 * 14.0;
+              float radius  = activeT * maxR;
+
+              // Saturated core pop — tight gaussian, fades as ring leaves
+              float core = exp(-d * d * 3.0) * max(0.0, 1.0 - activeT * 2.0) * 4.0;
+
+              // Sharp expanding front
+              float rDist = d - radius;
+              float front = exp(-rDist * rDist * 2.5) * 2.0;
+
+              // Concentric ripple rings trailing behind the front
+              float innerDist = max(0.0, radius - d);
+              float ripple = exp(-innerDist * 0.28) * (0.5 + 0.5 * cos(innerDist * 2.3)) * 0.8;
+
+              brightness += (core + (front + ripple) * (1.0 - activeT * 0.88)) * alive;
+            }
+          }
+
+          opacity *= clamp(brightness * 0.26, 0.003, 0.55);
           opacity *= 1.0 - step(u_dot_size / u_total_size, fract(st.x / u_total_size));
           opacity *= 1.0 - step(u_dot_size / u_total_size, fract(st.y / u_total_size));
 
-          vec3 color = u_colors[int(rng1 * 6.0)];
+          vec3 color = u_colors[int(cellSeed * 6.0)];
 
           fragColor = vec4(color, opacity);
           ${shader}

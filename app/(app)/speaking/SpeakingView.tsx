@@ -102,6 +102,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
+  const [vocabAdded, setVocabAdded] = useState<Record<number, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const startedAt = useRef<number>(0);
   const completedRef = useRef(false);
@@ -186,6 +187,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
       setFeedback(fb);
       setAdded({});
       setDismissed({});
+      setVocabAdded({});
       setPhase("idle");
       const mins = (Date.now() - t0) / 60000;
       recordSession("speaking", mins);
@@ -308,6 +310,24 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
                     </div>
                     <p style={{ fontSize: 13, color: "var(--text3)", margin: "0 0 4px", lineHeight: 1.5 }}>{v.feedback}</p>
                     <p style={{ fontSize: 13, color: "var(--text2)", margin: 0, lineHeight: 1.5 }}>{v.why}</p>
+                    <button
+                      type="button"
+                      disabled={!!vocabAdded[i]}
+                      onClick={async () => {
+                        setVocabAdded((a) => ({ ...a, [i]: true }));
+                        const res = await addWord({
+                          word: v.try_instead,
+                          pos: "phrase",
+                          definition: `Instead of “${v.word_or_phrase}” — ${v.why}`,
+                          status: "new",
+                          tags: ["vocabulary", "speaking"],
+                        });
+                        if (!res.ok) setVocabAdded((a) => ({ ...a, [i]: false }));
+                      }}
+                      style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, padding: "6px 12px", borderRadius: "var(--radius-md)", border: ".5px solid var(--violet-border)", background: vocabAdded[i] ? "var(--violet-dim)" : "var(--bg2)", color: "var(--violet)", cursor: vocabAdded[i] ? "default" : "pointer" }}
+                    >
+                      {vocabAdded[i] ? "✓ Added to deck" : "+ Add to deck"}
+                    </button>
                   </div>
                 ))}
               </div>

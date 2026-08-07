@@ -66,7 +66,7 @@ export function Button({
         if (disabled) return;
         const el = e.currentTarget;
         if (variant === "primary") el.style.opacity = "0.9";
-        if (variant === "soft") el.style.background = "rgba(91,79,181,.2)";
+        if (variant === "soft") el.style.background = "rgba(138,90,74,.2)";
         if (variant === "outline") {
           el.style.borderColor = "var(--violet)";
           el.style.color = "var(--violet)";

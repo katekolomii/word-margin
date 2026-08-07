@@ -44,7 +44,7 @@ export function VocabFlipCard({
           <span className="text-[11px] text-text3">{front.hint}</span>
         </div>
         <div
-          className="absolute inset-0 flex flex-col justify-between rounded-[16px] border-[.5px] border-[rgba(123,110,200,.35)] bg-bg2 p-6 shadow-card"
+          className="absolute inset-0 flex flex-col justify-between rounded-[16px] border-[.5px] border-[rgba(138,90,74,.35)] bg-bg2 p-6 shadow-card"
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
         >
           <span className={`text-[10px] font-bold uppercase tracking-[.08em] ${back.labelClass}`}>

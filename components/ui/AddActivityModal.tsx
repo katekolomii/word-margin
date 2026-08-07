@@ -68,7 +68,7 @@ export default function AddActivityModal({
         aria-modal="true"
         aria-labelledby="add-activity-title"
         tabIndex={-1}
-        className="w-[320px] rounded-[20px] border-[.5px] border-border bg-bg2 p-6 shadow-[0_8px_40px_rgba(91,79,181,.15)] outline-none"
+        className="w-[320px] rounded-[20px] border-[.5px] border-border bg-bg2 p-6 shadow-[0_8px_40px_rgba(138,90,74,.15)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div

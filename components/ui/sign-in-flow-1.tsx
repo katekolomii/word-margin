@@ -245,8 +245,8 @@ interface CanvasRevealEffectProps {
 
 export const CanvasRevealEffect: React.FC<CanvasRevealEffectProps> = ({
   colors = [
-    [91, 79, 181],
-    [124, 109, 209],
+    [124, 31, 53],
+    [138, 90, 74],
   ],
   dotSize = 4,
   opacities = [0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.2, 0.25],
@@ -308,7 +308,7 @@ function MiniNavbar({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <header className="absolute left-1/2 top-4 z-20 w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2">
-      <nav className="relative flex items-center justify-between rounded-full border-[.5px] border-border bg-white/40 px-3 py-2 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/60 before:to-transparent">
+      <nav className="relative flex items-center justify-between rounded-full border-[.5px] border-border bg-bg2/50 px-3 py-2 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-bg2/70 before:to-transparent">
         <Link
           href="/"
           className="pl-2 font-serif text-[17px] tracking-[-.01em] text-text"
@@ -431,7 +431,7 @@ export default function SignInPage({
       <div className="absolute inset-0 z-0">
         <CanvasRevealEffect />
         {/* Soft lavender glow so the centered text stays readable */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,242,251,0.92)_0%,rgba(244,242,251,0.45)_42%,rgba(244,242,251,0)_75%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(250,246,236,0.92)_0%,rgba(250,246,236,0.45)_42%,rgba(250,246,236,0)_75%)]" />
       </div>
 
       <MiniNavbar mode={mode} />

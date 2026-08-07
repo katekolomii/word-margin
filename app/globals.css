@@ -164,6 +164,130 @@ body {
   overflow-x: hidden;
 }
 
+/* Paper grain: two low-opacity noise layers so flat cream reads as stock, not
+   as a flat fill. Fixed + pointer-events-none so it never intercepts input. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  /* inner parens percent-encoded: a literal `url(` inside the string trips
+     some CSS parsers. They decode back to ( ) before the SVG is parsed. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23n%29' opacity='0.16'/%3E%3C/svg%3E");
+}
+
+/* ── EDITORIAL PRIMITIVES ──
+   Small vocabulary shared by every screen, matching the reference collages. */
+
+/* Letterspaced mono caps — the "PART 2" / "@HANDLE" corner label. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+/* Eyebrow with the hairline that runs off to the edge of its container. */
+.eyebrow-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eyebrow-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border2);
+}
+
+/* Flat paper card: hairline border, near-square corners, warm lift. */
+.paper {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* Manila folder: a tab notched onto the top-left of a paper panel. */
+.folder {
+  position: relative;
+  margin-top: 26px;
+}
+.folder-tab {
+  position: absolute;
+  top: -25px;
+  left: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 20px 0 16px;
+  border: 1px solid var(--border2);
+  border-bottom: none;
+  border-radius: 7px 12px 0 0;
+  background: inherit;
+  /* angled right edge, like a cut file tab */
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+}
+
+/* Washi tape strip for pinning things down. */
+.tape {
+  position: absolute;
+  width: 74px;
+  height: 22px;
+  background: rgba(243, 228, 180, 0.75);
+  border-left: 1px dashed rgba(120, 95, 45, 0.18);
+  border-right: 1px dashed rgba(120, 95, 45, 0.18);
+  box-shadow: 0 1px 3px rgba(74, 56, 44, 0.12);
+  pointer-events: none;
+}
+
+/* Polaroid / snapshot: pinned at a slight angle, straightens on hover. Tilt is a
+   var, not an inline transform, so the hover rule can actually override it. */
+.snapshot {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  box-shadow: var(--shadow-card);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+.snapshot:hover {
+  transform: rotate(0deg) translateY(-3px);
+  box-shadow: var(--shadow-modal);
+}
+@media (prefers-reduced-motion: reduce) {
+  .snapshot {
+    transform: none;
+  }
+}
+
+/* Scrolling ticker strip (reference 3's services band). */
+.marquee {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.marquee-track {
+  display: inline-flex;
+  animation: marquee 38s linear infinite;
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
 /* Staggered page-entry animation, matching the reference's per-section delays. */
 .anim-fade-up {
   animation: var(--animate-fade-up);

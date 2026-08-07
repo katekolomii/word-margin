@@ -4,49 +4,62 @@
    Mirrors the :root palette from the design reference. Tailwind v4 turns each
    --color-* entry into utilities (bg-*, text-*, border-*), so e.g. --color-text2
    becomes `text-text2`, --color-rose-dim becomes `bg-rose-dim`, etc. */
+/* NOTE: token *names* are historical (rose/violet/cobalt/indigo). The palette is
+   now warm editorial — cream paper, burgundy, espresso. Names kept so the ~8k
+   lines of screens referencing them keep working; read them as slots, not hues:
+     rose   → burgundy (primary accent)   cobalt → espresso (dark panel)
+     violet → clay (secondary accent)     indigo → oxblood (deep accent)
+     green  → olive                       amber  → ochre */
 @theme {
-  --color-bg: #f4f2fb;
-  --color-bg2: #ffffff;
-  --color-bg3: #eeebf8;
-  --color-bg4: #e4e0f4;
-  --color-bg5: #d8d2ee;
+  --color-bg: #faf6ec;
+  --color-bg2: #fffcf5;
+  --color-bg3: #f4ecdc;
+  --color-bg4: #ebe1cd;
+  --color-bg5: #ddd0b7;
 
-  --color-rose: #b94e77;
-  --color-rose-dim: rgba(185, 78, 119, 0.1);
-  --color-rose-line: rgba(185, 78, 119, 0.25);
+  /* paper accent panels straight off the reference collages */
+  --color-blush: #f2dcdf;
+  --color-blush-deep: #e7c6cc;
+  --color-powder: #c4d6e7;
+  --color-butter: #f3e4b4;
 
-  --color-violet: #5b4fb5;
-  --color-violet-dim: rgba(91, 79, 181, 0.1);
+  --color-rose: #7c1f35;
+  --color-rose-dim: rgba(124, 31, 53, 0.08);
+  --color-rose-line: rgba(124, 31, 53, 0.22);
 
-  --color-cobalt: #2c3fad;
-  --color-cobalt-dim: rgba(44, 63, 173, 0.1);
+  --color-violet: #8a5a4a;
+  --color-violet-dim: rgba(138, 90, 74, 0.09);
 
-  --color-indigo: #4a3d9e;
-  --color-indigo-dim: rgba(74, 61, 158, 0.1);
-  --color-navy: #1e1a45;
+  --color-cobalt: #2e2621;
+  --color-cobalt-dim: rgba(46, 38, 33, 0.07);
 
-  --color-green: #2a8a5e;
-  --color-green-dim: rgba(42, 138, 94, 0.1);
-  --color-green-border: rgba(42, 138, 94, 0.3);
+  --color-indigo: #5c1622;
+  --color-indigo-dim: rgba(92, 22, 34, 0.08);
+  --color-navy: #241e1a;
 
-  --color-amber: #b48232;
-  --color-amber-dim: rgba(180, 130, 50, 0.1);
+  --color-green: #7d7f52;
+  --color-green-dim: rgba(125, 127, 82, 0.1);
+  --color-green-border: rgba(125, 127, 82, 0.3);
 
-  --color-violet-border: rgba(91, 79, 181, 0.3);
+  --color-amber: #b8913f;
+  --color-amber-dim: rgba(184, 145, 63, 0.1);
 
-  --color-text: #1a1730;
-  --color-text2: #5a5480;
-  --color-text3: #9a96be;
+  --color-violet-border: rgba(138, 90, 74, 0.3);
 
-  --color-border: rgba(91, 79, 181, 0.18);
-  --color-border2: rgba(91, 79, 181, 0.1);
-  --color-border3: rgba(91, 79, 181, 0.05);
+  --color-text: #241e1a;
+  --color-text2: #6b5d52;
+  --color-text3: #a49485;
+
+  --color-border: rgba(64, 48, 38, 0.2);
+  --color-border2: rgba(64, 48, 38, 0.12);
+  --color-border3: rgba(64, 48, 38, 0.06);
 
   /* fonts wired up by next/font in the root layout */
   --font-serif: var(--font-playfair), serif;
   --font-sans: var(--font-lato), sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
 
-  --shadow-card: 0 2px 16px rgba(91, 79, 181, 0.1);
+  --shadow-card: 0 1px 2px rgba(74, 56, 44, 0.06), 0 8px 24px rgba(74, 56, 44, 0.06);
 
   --animate-fade-up: fadeUp 0.5s ease both;
 }
@@ -73,10 +86,15 @@
   --bg4: var(--color-bg4);
   --bg5: var(--color-bg5);
 
+  --blush: var(--color-blush);
+  --blush-deep: var(--color-blush-deep);
+  --powder: var(--color-powder);
+  --butter: var(--color-butter);
+
   --rose: var(--color-rose);
   --rose-dim: var(--color-rose-dim);
   --rose-line: var(--color-rose-line);
-  --rose-border: rgba(185, 78, 119, 0.3);
+  --rose-border: rgba(124, 31, 53, 0.3);
 
   --violet: var(--color-violet);
   --violet-dim: var(--color-violet-dim);
@@ -104,22 +122,22 @@
   --border2: var(--color-border2);
   --border3: var(--color-border3);
 
-  /* corner radii (design spacing.css) */
-  --radius-xs: 5px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 13px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
+  /* corner radii — flattened toward "cut paper"; pills stay pills */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
   --radius-pill: 22px;
   --radius-full: 9999px;
 
-  /* shadows (one soft violet-tinted elevation + modal) */
-  --shadow-card: 0 2px 16px rgba(91, 79, 181, 0.1);
-  --shadow-sm: 0 2px 16px rgba(91, 79, 181, 0.1);
-  --shadow-modal: 0 8px 40px rgba(91, 79, 181, 0.15);
-  --shadow-lg: 0 8px 40px rgba(91, 79, 181, 0.15);
-  --shadow-glow: 0 0 8px 1px rgba(212, 120, 154, 0.4);
+  /* shadows — warm, low, like paper lifting off paper */
+  --shadow-card: 0 1px 2px rgba(74, 56, 44, 0.06), 0 8px 24px rgba(74, 56, 44, 0.06);
+  --shadow-sm: 0 1px 2px rgba(74, 56, 44, 0.06), 0 8px 24px rgba(74, 56, 44, 0.06);
+  --shadow-modal: 0 12px 48px rgba(74, 56, 44, 0.18);
+  --shadow-lg: 0 12px 48px rgba(74, 56, 44, 0.18);
+  --shadow-glow: 0 0 8px 1px rgba(124, 31, 53, 0.25);
 
   /* motion */
   --ease: ease;

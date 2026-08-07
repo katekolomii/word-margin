@@ -32,7 +32,7 @@ function EmptyState() {
       </p>
       <Link
         href="/words"
-        className="inline-flex rounded-[10px] border-[.5px] border-[rgba(123,110,200,.45)] bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-[rgba(123,110,200,.2)]"
+        className="inline-flex rounded-[10px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-[rgba(138,90,74,.2)]"
       >
         Go to vocabulary →
       </Link>
@@ -61,7 +61,7 @@ function SessionComplete({
         </button>
         <Link
           href="/words"
-          className="rounded-[10px] border-[.5px] border-[rgba(123,110,200,.45)] bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-[rgba(123,110,200,.2)]"
+          className="rounded-[10px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-[rgba(138,90,74,.2)]"
         >
           Back to vocabulary
         </Link>
@@ -105,7 +105,7 @@ function ModePicker({
               className={[
                 "rounded-[14px] border-[.5px] p-4 text-left transition-colors duration-150",
                 selected
-                  ? "border-[rgba(123,110,200,.45)] bg-violet-dim"
+                  ? "border-[rgba(138,90,74,.45)] bg-violet-dim"
                   : "border-border2 bg-bg2 hover:border-border hover:bg-bg3",
               ].join(" ")}
             >
@@ -125,7 +125,7 @@ function ModePicker({
         type="button"
         onClick={onStart}
         disabled={!canStart}
-        className="flex w-full items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(123,110,200,.45)] bg-violet-dim px-6 py-[11px] text-[13px] text-violet transition-colors hover:bg-[rgba(123,110,200,.28)] disabled:opacity-40 [&_svg]:size-4"
+        className="flex w-full items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-6 py-[11px] text-[13px] text-violet transition-colors hover:bg-[rgba(138,90,74,.28)] disabled:opacity-40 [&_svg]:size-4"
       >
         <FlashcardIcon />
         Start session
@@ -270,7 +270,7 @@ function PracticeSession({
             persist("mastered", advance);
           }}
           disabled={pending}
-          className="rounded-[12px] border-[.5px] border-[rgba(123,110,200,.45)] bg-violet-dim px-4 py-3 text-[13px] text-violet disabled:opacity-50"
+          className="rounded-[12px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-4 py-3 text-[13px] text-violet disabled:opacity-50"
         >
           Got it
         </button>
@@ -395,7 +395,7 @@ function AnkiSession({
               { rating: "again" as const, label: "Again", className: "bg-rose-dim text-rose border-rose-line" },
               { rating: "hard" as const, label: "Hard", className: "bg-bg3 text-text2 border-border" },
               { rating: "good" as const, label: "Good", className: "bg-cobalt-dim text-cobalt border-border" },
-              { rating: "easy" as const, label: "Easy", className: "bg-violet-dim text-violet border-[rgba(123,110,200,.45)]" },
+              { rating: "easy" as const, label: "Easy", className: "bg-violet-dim text-violet border-[rgba(138,90,74,.45)]" },
             ] as const
           ).map(({ rating, label, className }) => (
             <button

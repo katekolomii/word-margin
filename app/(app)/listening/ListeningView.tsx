@@ -382,7 +382,7 @@ function Player({
                           e.stopPropagation();
                           onWord(tok, l.s);
                         }}
-                        style={{ cursor: "pointer", borderRadius: 3, color: isSel ? "var(--violet)" : isSaved ? "var(--green)" : "inherit", boxShadow: isSaved ? "inset 0 -1.5px 0 var(--green-border)" : "none", background: isSel ? "rgba(91,79,181,.16)" : "transparent" }}
+                        style={{ cursor: "pointer", borderRadius: 3, color: isSel ? "var(--violet)" : isSaved ? "var(--green)" : "inherit", boxShadow: isSaved ? "inset 0 -1.5px 0 var(--green-border)" : "none", background: isSel ? "rgba(138,90,74,.16)" : "transparent" }}
                       >
                         {tok}
                       </span>

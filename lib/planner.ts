@@ -59,25 +59,25 @@ export const sectionColors: Record<
   reading: {
     fg: "var(--color-violet)",
     pillBg: "var(--color-violet-dim)",
-    iconBg: "rgba(91,79,181,.15)",
+    iconBg: "rgba(138,90,74,.15)",
     dim: "var(--color-violet-dim)",
   },
   listening: {
     fg: "var(--color-cobalt)",
     pillBg: "var(--color-cobalt-dim)",
-    iconBg: "rgba(44,63,173,.15)",
+    iconBg: "rgba(46,38,33,.15)",
     dim: "var(--color-cobalt-dim)",
   },
   writing: {
     fg: "var(--color-indigo)",
-    pillBg: "rgba(74,61,158,.1)",
-    iconBg: "rgba(74,61,158,.15)",
-    dim: "rgba(74,61,158,.12)",
+    pillBg: "rgba(92,22,34,.1)",
+    iconBg: "rgba(92,22,34,.15)",
+    dim: "rgba(92,22,34,.12)",
   },
   speaking: {
     fg: "var(--color-rose)",
     pillBg: "var(--color-rose-dim)",
-    iconBg: "rgba(185,78,119,.15)",
+    iconBg: "rgba(124,31,53,.15)",
     dim: "var(--color-rose-dim)",
   },
   words: {

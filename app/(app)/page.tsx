@@ -1,4 +1,4 @@
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, CSSProperties, SVGProps } from "react";
 import Link from "next/link";
 import {
   FlameIcon,
@@ -19,48 +19,72 @@ type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
 const MAX_BAR_PX = 82;
 
-/** Cobalt (#3A52C4) → Violet (#7B6EC8) → Rose (#C45C6A) based on 0-1 ratio. */
+/** Blush (#E7C6CC) → burgundy (#7C1F35) → oxblood (#5C1622): busier days ink darker. */
 function barBackground(height: number): string {
   const ratio = Math.max(0, Math.min(1, height / MAX_BAR_PX));
   if (ratio === 0) return "var(--bg4)";
   let r: number, g: number, b: number;
   if (ratio < 0.5) {
     const t = ratio * 2;
-    r = Math.round(58 + t * (123 - 58));
-    g = Math.round(82 + t * (110 - 82));
-    b = Math.round(196 + t * (200 - 196));
+    r = Math.round(231 + t * (124 - 231));
+    g = Math.round(198 + t * (31 - 198));
+    b = Math.round(204 + t * (53 - 204));
   } else {
     const t = (ratio - 0.5) * 2;
-    r = Math.round(123 + t * (196 - 123));
-    g = Math.round(110 + t * (92 - 110));
-    b = Math.round(200 + t * (106 - 200));
+    r = Math.round(124 + t * (92 - 124));
+    g = Math.round(31 + t * (22 - 31));
+    b = Math.round(53 + t * (34 - 53));
   }
   return `rgb(${r},${g},${b})`;
 }
 
 const ctas: {
   title: string;
+  kicker: string;
   desc: string;
   icon: IconType;
-  variant: "violet";
   href: string;
+  tabBg: string;
 }[] = [
-  { title: "Plan", desc: "Set up your weekly learning schedule", icon: CalendarIcon, variant: "violet", href: "/planner" },
-  { title: "Review", desc: "Flashcard practice from saved words", icon: BookmarkIcon, variant: "violet", href: "/review" },
+  {
+    title: "Plan",
+    kicker: "01",
+    desc: "Set up your weekly learning schedule",
+    icon: CalendarIcon,
+    href: "/planner",
+    tabBg: "var(--butter)",
+  },
+  {
+    title: "Review",
+    kicker: "02",
+    desc: "Flashcard practice from saved words",
+    icon: BookmarkIcon,
+    href: "/review",
+    tabBg: "var(--blush)",
+  },
 ];
 
 const quickNav: {
   name: string;
   sub: string;
   icon: IconType;
-  iconBg: string;
-  iconColor: string;
   href: string;
+  tilt: string;
 }[] = [
-  { name: "Reading", sub: "Paste any text", icon: ReadingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet", href: "/reading" },
-  { name: "Listening", sub: "Drop a YouTube URL", icon: ListeningIcon, iconBg: "bg-cobalt-dim", iconColor: "text-cobalt", href: "/listening" },
-  { name: "Writing", sub: "Pick a topic, start writing", icon: WritingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet", href: "/writing" },
-  { name: "Speaking", sub: "Record + AI feedback", icon: SpeakingIcon, iconBg: "bg-violet-dim", iconColor: "text-violet", href: "/speaking" },
+  { name: "Reading", sub: "Paste any text", icon: ReadingIcon, href: "/reading", tilt: "-1.4deg" },
+  { name: "Listening", sub: "Drop a YouTube URL", icon: ListeningIcon, href: "/listening", tilt: "1deg" },
+  { name: "Writing", sub: "Pick a topic", icon: WritingIcon, href: "/writing", tilt: "-0.7deg" },
+  { name: "Speaking", sub: "Record + feedback", icon: SpeakingIcon, href: "/speaking", tilt: "1.6deg" },
+];
+
+const tickerItems = [
+  "Reading",
+  "Listening",
+  "Writing",
+  "Speaking",
+  "Vocabulary",
+  "Flashcards",
+  "Weekly Plan",
 ];
 
 export default async function HomePage() {
@@ -89,137 +113,188 @@ export default async function HomePage() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[900px] px-6 py-[40px] md:px-[48px]">
-      {/* GREETING */}
-      <div className="anim-fade-up mb-8 flex items-end justify-between">
-        <div>
-          <div className="mb-[5px] text-[11px] uppercase tracking-[.12em] text-text3">
-            {todayLabel}
-          </div>
-          <div className="font-serif text-[38px] font-normal leading-[1.15] text-text">
-            Hi, <em className="italic text-rose">{firstName}!</em>
-          </div>
+    <main className="relative mx-auto w-full max-w-[900px] px-6 py-[40px] md:px-[48px]">
+      {/* MASTHEAD */}
+      <div className="anim-fade-up mb-10">
+        <div className="mb-7 flex items-center justify-between border-t border-border pt-3">
+          <span className="eyebrow">The Lang Space</span>
+          <span className="eyebrow">{todayLabel}</span>
         </div>
-        <div className="flex items-center gap-[6px] rounded-[20px] border-[.5px] border-rose-line bg-rose-dim px-[14px] py-[6px] text-[12px] text-rose">
-          <FlameIcon className="size-[14px]" />
-          {s.streak}-day streak
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <h1 className="font-serif text-[38px] font-normal leading-[1.05] tracking-[-0.01em] text-text sm:text-[52px]">
+            Hi,{" "}
+            <em className="italic font-medium text-rose">{firstName}</em>
+            <span className="text-rose">.</span>
+          </h1>
+          <div className="mb-2 flex w-fit shrink-0 items-center gap-[7px] rounded-full border border-rose-line bg-rose-dim px-[14px] py-[7px] font-mono text-[10px] uppercase tracking-[.14em] text-rose">
+            <FlameIcon className="size-[13px]" />
+            {s.streak}-day streak
+          </div>
         </div>
       </div>
 
       {/* STATS */}
-      <div className="anim-d1 mb-8 grid grid-cols-3 gap-[14px]">
+      <div className="anim-d1 mb-9 grid grid-cols-3 gap-[14px]">
         {stats.map(({ label, value, sub, icon: Icon, accent }) => (
           <div
             key={label}
             className={[
-              "relative overflow-hidden rounded-[16px] border-[.5px] px-5 py-[18px] shadow-card",
-              accent ? "border-[rgba(58,82,196,.5)] bg-cobalt" : "border-border bg-bg2",
+              "relative overflow-hidden rounded-[4px] border px-5 py-[20px]",
+              accent
+                ? "border-transparent bg-cobalt shadow-card"
+                : "border-border2 bg-bg2 shadow-card",
             ].join(" ")}
           >
             <div
               className={[
-                "absolute right-[16px] top-[14px] [&_svg]:size-[22px]",
-                accent ? "text-white/30" : "opacity-35",
+                "absolute right-[16px] top-[16px] [&_svg]:size-[20px]",
+                accent ? "text-bg/25" : "text-text3/50",
               ].join(" ")}
             >
               <Icon />
             </div>
             <div
               className={[
-                "mb-[6px] text-[11px] uppercase tracking-[.08em]",
-                accent ? "text-white/50" : "text-text3",
+                /* tracking tightens on phones; pr keeps it clear of the corner icon */
+                "mb-[10px] pr-7 font-mono text-[9px] uppercase tracking-[.06em] sm:text-[10px] sm:tracking-[.18em]",
+                accent ? "text-bg/55" : "text-text3",
               ].join(" ")}
             >
               {label}
             </div>
             <div
               className={[
-                "font-serif text-[36px] font-light leading-none",
-                accent ? "text-white" : "text-text",
+                "font-serif text-[42px] font-normal leading-none",
+                accent ? "text-bg" : "text-text",
               ].join(" ")}
             >
               {value}
             </div>
-            <div className={["mt-[5px] text-[11px]", accent ? "text-white/50" : "text-rose"].join(" ")}>
+            <div
+              className={[
+                "mt-[7px] text-[11px]",
+                accent ? "text-bg/55" : "text-rose",
+              ].join(" ")}
+            >
               {sub}
             </div>
           </div>
         ))}
       </div>
 
-      {/* WEEKLY CHART */}
-      <div className="anim-d2 mb-8 rounded-[16px] border-[.5px] border-border bg-bg2 px-7 py-6 shadow-card">
-        <div className="mb-5 flex items-center justify-between">
-          <div className="font-serif text-[18px] font-normal text-text">This Week</div>
-          <div className="text-[11px] text-text3">{weekly.rangeLabel}</div>
+      {/* WEEKLY CHART — folder panel */}
+      <div className="anim-d2 folder mb-9 bg-bg2">
+        <div className="folder-tab bg-bg2">
+          <span className="eyebrow !text-text2">This Week</span>
         </div>
-        <div className="mb-[14px] flex h-[90px] items-end gap-[10px]">
-          {weekly.bars.map(({ day, height }) => (
-            <div key={day} className="flex flex-1 flex-col items-center gap-[5px]">
+        <div className="rounded-[4px] rounded-tl-none border border-border2 bg-bg2 px-7 py-6 shadow-card">
+          <div className="mb-6 flex items-baseline justify-between">
+            <div className="font-serif text-[22px] italic text-text">
+              {weekly.percentComplete}% of plan complete
+            </div>
+            <div className="eyebrow whitespace-nowrap">{weekly.rangeLabel}</div>
+          </div>
+
+          <div className="mb-[16px] flex h-[90px] items-end gap-[10px]">
+            {weekly.bars.map(({ day, height }) => (
+              <div key={day} className="flex flex-1 flex-col items-center gap-[7px]">
+                <div
+                  className="min-h-[3px] w-full rounded-[2px_2px_0_0] transition-opacity duration-150 hover:opacity-75"
+                  style={{ height: `${height}px`, background: barBackground(height) }}
+                />
+                <div className="font-mono text-[9px] uppercase tracking-[.12em] text-text3">
+                  {day}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-border3 pt-[16px]">
+            <div className="mb-[9px] flex items-center justify-between">
+              <div className="eyebrow">Weekly plan</div>
+              <div className="font-mono text-[11px] text-text2">
+                {weekly.percentComplete}%
+              </div>
+            </div>
+            <div className="h-[5px] w-full overflow-hidden rounded-full bg-bg4">
               <div
-                className="min-h-[4px] w-full rounded-[5px_5px_0_0] transition-opacity duration-150 hover:opacity-75"
-                style={{ height: `${height}px`, background: barBackground(height) }}
+                className="h-full rounded-full bg-gradient-to-r from-blush-deep via-rose to-indigo transition-[width] duration-500"
+                style={{ width: `${weekly.percentComplete}%` }}
               />
-              <div className="text-[10px] text-text3">{day}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* PLAN & REVIEW — folder cards */}
+      <div className="anim-d3 mb-9 grid grid-cols-1 gap-[18px] sm:grid-cols-2">
+        {ctas.map(({ title, kicker, desc, icon: Icon, href, tabBg }) => (
+          <Link key={title} href={href} className="folder group block">
+            <div className="folder-tab" style={{ background: tabBg }}>
+              <span className="font-mono text-[10px] tracking-[.18em] text-text2">
+                {kicker}
+              </span>
+            </div>
+            <div
+              className="flex items-center gap-4 rounded-[4px] rounded-tl-none border border-border2 bg-bg2 px-6 py-[24px] shadow-card transition-colors duration-200 group-hover:border-rose-line group-hover:bg-bg3"
+              style={{ borderTopColor: tabBg }}
+            >
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-[3px] bg-rose-dim text-rose [&_svg]:size-[21px]">
+                <Icon />
+              </div>
+              <div>
+                <div className="mb-[3px] font-serif text-[20px] text-text">{title}</div>
+                <div className="text-[12px] leading-snug text-text3">{desc}</div>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* SKILLS — snapshots */}
+      <div className="anim-d4 mb-9">
+        <div className="eyebrow-rule mb-5">
+          <span className="eyebrow">Practice</span>
+        </div>
+        <div className="grid grid-cols-2 gap-[14px] sm:grid-cols-4">
+          {quickNav.map(({ name, sub, icon: Icon, href, tilt }) => (
+            <Link
+              key={name}
+              href={href}
+              className="snapshot block rounded-[3px] p-[10px] pb-[14px]"
+              style={{ "--tilt": tilt } as CSSProperties}
+            >
+              <div className="mb-[12px] flex aspect-4/3 items-center justify-center rounded-[2px] bg-blush text-rose [&_svg]:size-[26px]">
+                <Icon />
+              </div>
+              <div className="px-[2px]">
+                <div className="mb-[3px] font-serif text-[15px] italic text-text">{name}</div>
+                {/* fixed height keeps the four captions on a common baseline */}
+                <div className="flex h-[22px] items-start font-mono text-[9px] uppercase leading-tight tracking-[.1em] text-text3">
+                  {sub}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* TICKER */}
+      <div className="anim-d5 marquee border-y border-border2 py-[10px]">
+        <div className="marquee-track">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
+              {tickerItems.map((item) => (
+                <span key={item} className="flex items-center">
+                  <span className="eyebrow px-5">{item}</span>
+                  <span className="text-[8px] text-rose">✦</span>
+                </span>
+              ))}
             </div>
           ))}
         </div>
-        <div className="border-t-[.5px] border-border2 pt-[14px]">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] uppercase tracking-[.06em] text-text3">
-              Weekly plan % complete
-            </div>
-            <div className="text-[13px] text-text2">{weekly.percentComplete}%</div>
-          </div>
-          <div className="h-[6px] w-full overflow-hidden rounded-[3px] bg-bg4">
-            <div
-              className="h-full rounded-[3px] bg-gradient-to-r from-violet to-rose transition-[width] duration-500"
-              style={{ width: `${weekly.percentComplete}%` }}
-            />
-          </div>
-        </div>
       </div>
-
-      {/* PLAN & REVIEW CTAs */}
-      <div className="anim-d3 mb-8 grid grid-cols-2 gap-[14px]">
-        {ctas.map(({ title, desc, icon: Icon, variant, href }) => (
-          <Link
-            key={title}
-            href={href}
-            className="flex items-center gap-4 rounded-[16px] border-[.5px] border-border bg-bg2 px-6 py-[22px] shadow-card transition-colors duration-200 hover:border-[rgba(123,110,200,.4)] hover:bg-bg3"
-          >
-            <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-violet-dim text-violet [&_svg]:size-[22px]"
-            >
-              <Icon />
-            </div>
-            <div>
-              <div className="mb-[2px] text-[16px] text-text">{title}</div>
-              <div className="text-[12px] text-text3">{desc}</div>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      {/* SKILLS QUICK NAV */}
-      <div className="anim-d4 mb-9 grid grid-cols-4 gap-[10px]">
-        {quickNav.map(({ name, sub, icon: Icon, iconBg, iconColor, href }) => (
-          <Link
-            key={name}
-            href={href}
-            className="rounded-[14px] border-[.5px] border-border2 bg-bg2 p-4 transition duration-150 hover:-translate-y-[2px] hover:border-border hover:bg-bg3"
-          >
-            <div
-              className={`mb-[10px] flex size-9 items-center justify-center rounded-[10px] [&_svg]:size-[18px] ${iconBg} ${iconColor}`}
-            >
-              <Icon />
-            </div>
-            <div className="mb-[2px] text-[13px] text-text">{name}</div>
-            <div className="text-[10px] text-text3">{sub}</div>
-          </Link>
-        ))}
-      </div>
-
     </main>
   );
 }

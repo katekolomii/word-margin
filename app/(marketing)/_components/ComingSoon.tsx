@@ -14,7 +14,7 @@ export default function ComingSoon({
       {/* Animated dot-matrix background (shared with the sign-in page) */}
       <div className="absolute inset-0 z-0">
         <CanvasRevealEffect />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,242,251,0.92)_0%,rgba(244,242,251,0.45)_42%,rgba(244,242,251,0)_75%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(250,246,236,0.92)_0%,rgba(250,246,236,0.45)_42%,rgba(250,246,236,0)_75%)]" />
       </div>
 
       <Link

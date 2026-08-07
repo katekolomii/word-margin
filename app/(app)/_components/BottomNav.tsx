@@ -65,17 +65,17 @@ function MenuPanel({
             href={href}
             onClick={onNavigate}
             className={[
-              "flex items-center gap-[10px] rounded-[10px] px-3 py-[9px] text-[13px] transition-colors duration-150",
+              "flex items-center gap-[10px] rounded-[3px] px-3 py-[9px] text-[13px] transition-colors duration-150",
               "[&_svg]:size-[17px] [&_svg]:shrink-0",
               active
-                ? "bg-violet-dim text-text [&_svg]:opacity-100"
-                : "text-text2 [&_svg]:opacity-70 hover:bg-bg4 hover:text-text",
+                ? "bg-blush text-rose [&_svg]:opacity-100"
+                : "text-text2 [&_svg]:opacity-70 hover:bg-bg3 hover:text-text",
             ].join(" ")}
           >
             <ItemIcon />
             {label}
             {badge && (
-              <span className="ml-auto rounded-[20px] border-[.5px] border-rose-line bg-rose-dim px-[7px] py-px text-[10px] text-rose">
+              <span className="ml-auto rounded-full border border-rose-line bg-rose-dim px-[7px] py-px font-mono text-[9px] text-rose">
                 {badge}
               </span>
             )}
@@ -102,23 +102,25 @@ function ProfilePanel({
   return (
     <div className="flex flex-col gap-px">
       <div className="mb-1 flex items-center gap-[10px] border-b-[.5px] border-border2 px-3 pb-3 pt-1">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet text-[13px] font-bold text-white">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-[3px] bg-cobalt font-serif text-[15px] text-bg">
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] text-text">{userName}</div>
-          <div className="text-[10px] text-text3">{userLevel} learner</div>
+          <div className="truncate font-serif text-[15px] text-text">{userName}</div>
+          <div className="font-mono text-[9px] uppercase tracking-[.12em] text-text3">
+            {userLevel} learner
+          </div>
         </div>
       </div>
       <Link
         href="/settings"
         onClick={onNavigate}
         className={[
-          "flex items-center gap-[10px] rounded-[10px] px-3 py-[9px] text-[13px] transition-colors duration-150",
+          "flex items-center gap-[10px] rounded-[3px] px-3 py-[9px] text-[13px] transition-colors duration-150",
           "[&_svg]:size-[17px] [&_svg]:shrink-0",
           settingsActive
-            ? "bg-violet-dim text-text [&_svg]:opacity-100"
-            : "text-text2 [&_svg]:opacity-70 hover:bg-bg4 hover:text-text",
+            ? "bg-blush text-rose [&_svg]:opacity-100"
+            : "text-text2 [&_svg]:opacity-70 hover:bg-bg3 hover:text-text",
         ].join(" ")}
       >
         <SettingsIcon />
@@ -127,7 +129,7 @@ function ProfilePanel({
       <form action={signOut}>
         <button
           type="submit"
-          className="flex w-full items-center gap-[10px] rounded-[10px] px-3 py-[9px] text-[13px] text-text2 transition-colors duration-150 hover:bg-bg4 hover:text-rose [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:opacity-70 hover:[&_svg]:opacity-100"
+          className="flex w-full items-center gap-[10px] rounded-[3px] px-3 py-[9px] text-[13px] text-text2 transition-colors duration-150 hover:bg-bg3 hover:text-rose [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:opacity-70 hover:[&_svg]:opacity-100"
         >
           <LogOutIcon />
           Sign out
@@ -200,7 +202,7 @@ export default function BottomNav({
       className="fixed bottom-6 left-1/2 z-[100] -translate-x-1/2"
     >
       {open && (
-        <div className="absolute bottom-[calc(100%+10px)] left-1/2 w-[230px] -translate-x-1/2 rounded-[16px] border-[.5px] border-border bg-bg2 p-[6px] shadow-card">
+        <div className="absolute bottom-[calc(100%+10px)] left-1/2 w-[230px] -translate-x-1/2 rounded-[4px] border border-border2 bg-bg2 p-[6px] shadow-modal">
           {open === "skills" && (
             <MenuPanel
               items={skillsMenu}
@@ -226,17 +228,20 @@ export default function BottomNav({
         </div>
       )}
 
-      <nav className="flex gap-1 rounded-[22px] border-[.5px] border-border bg-bg2 px-3 py-2 shadow-card">
+      <nav className="flex gap-[3px] rounded-[4px] border border-border2 bg-bg2 p-[5px] shadow-card">
         {tabs.map((tab) => {
           const { key, label, icon: TabIcon, href, menu } = tab;
           const active = isTabActive(tab);
           const className = [
-            "relative flex items-center gap-[7px] rounded-[14px] px-[14px] py-2 text-[12px] transition-colors duration-150",
-            "[&_svg]:size-[18px]",
+            "relative flex items-center gap-[7px] rounded-[3px] px-[12px] py-[9px] transition-colors duration-150 sm:px-[14px]",
+            "font-mono text-[10px] uppercase tracking-[.14em]",
+            "[&_svg]:size-[16px]",
             active
-              ? "bg-bg4 text-navy after:absolute after:-bottom-[9px] after:left-1/2 after:h-[2px] after:w-[22px] after:-translate-x-1/2 after:rounded-[2px_2px_0_0] after:bg-rose after:shadow-[0_0_8px_1px_rgba(212,120,154,.4)] after:content-['']"
-              : "text-text3 hover:text-text2",
+              ? "bg-cobalt text-bg"
+              : "text-text3 hover:bg-bg3 hover:text-text2",
           ].join(" ");
+          // letterspaced mono labels overflow 375px, so phones get icons only
+          const labelClass = "hidden sm:inline";
 
           if (menu) {
             return (
@@ -246,9 +251,10 @@ export default function BottomNav({
                 onClick={() => setOpen((v) => (v === key ? null : key))}
                 aria-expanded={open === key}
                 className={className}
+                aria-label={label}
               >
                 <TabIcon />
-                {label}
+                <span className={labelClass}>{label}</span>
                 <ChevronUpIcon
                   className={[
                     "!size-[12px] opacity-50 transition-transform duration-200",
@@ -265,9 +271,10 @@ export default function BottomNav({
               href={href!}
               onClick={() => setOpen(null)}
               className={className}
+              aria-label={label}
             >
               <TabIcon />
-              {label}
+              <span className={labelClass}>{label}</span>
             </Link>
           );
         })}

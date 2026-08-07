@@ -161,7 +161,7 @@ export default function PlannerCalendar({
                 i % 7 === 6 ? "border-r-0" : "",
                 isOtherMonth ? "bg-bg3" : "",
               ].join(" ")}
-              style={isToday ? { background: "rgba(91,79,181,.04)" } : undefined}
+              style={isToday ? { background: "rgba(138,90,74,.04)" } : undefined}
             >
               <div className="mb-1 flex justify-end">
                 <span

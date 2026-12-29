@@ -137,9 +137,11 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
+      recorder.onstart = () => {
+        startedAt.current = Date.now();
+      };
       recorder.onstop = () => void finish();
       recorderRef.current = recorder;
-      startedAt.current = Date.now();
       recorder.start();
       setPhase("recording");
     } catch {

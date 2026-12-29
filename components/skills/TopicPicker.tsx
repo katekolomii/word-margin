@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+
+const noopSubscribe = () => () => {};
 
 function sample<T>(arr: T[], n: number): T[] {
   const copy = [...arr];
@@ -22,11 +24,15 @@ export function TopicPicker({
   options: string[];
   placeholder?: string;
 }) {
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-
-  useEffect(() => {
+  // Suggestions are random, so the server's pick never matches the browser's.
+  // Render them only once hydrated.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [prevOptions, setPrevOptions] = useState(options);
+  const [suggestions, setSuggestions] = useState(() => sample(options, 3));
+  if (options !== prevOptions) {
+    setPrevOptions(options);
     setSuggestions(sample(options, 3));
-  }, [options]);
+  }
 
   return (
     <div>
@@ -51,7 +57,7 @@ export function TopicPicker({
         onBlur={(e) => (e.currentTarget.style.borderColor = "var(--border)")}
       />
       <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {suggestions.map((s) => (
+        {hydrated && suggestions.map((s) => (
           <button
             key={s}
             type="button"

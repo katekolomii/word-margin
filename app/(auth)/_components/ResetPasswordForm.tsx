@@ -18,31 +18,29 @@ export default function ResetPasswordForm() {
     resetPasswordFromCode,
     null,
   );
+  const invalidLinkError = !oobCode
+    ? "This reset link is missing a code. Request a new one."
+    : mode && mode !== "resetPassword"
+      ? "This link is not a password reset link."
+      : null;
+
   const [email, setEmail] = useState<string | null>(null);
-  const [linkError, setLinkError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(Boolean(oobCode));
+  const [asyncError, setAsyncError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(Boolean(oobCode) && !invalidLinkError);
+  const linkError = invalidLinkError ?? asyncError;
 
   useEffect(() => {
-    if (!oobCode) {
-      setChecking(false);
-      setLinkError("This reset link is missing a code. Request a new one.");
-      return;
-    }
-    if (mode && mode !== "resetPassword") {
-      setChecking(false);
-      setLinkError("This link is not a password reset link.");
-      return;
-    }
+    if (invalidLinkError) return;
 
     let cancelled = false;
     checkPasswordResetCode(oobCode).then((result) => {
       if (cancelled) return;
       if (result.error) {
-        setLinkError(result.error);
+        setAsyncError(result.error);
         setEmail(null);
       } else {
         setEmail(result.email ?? null);
-        setLinkError(null);
+        setAsyncError(null);
       }
       setChecking(false);
     });
@@ -50,7 +48,7 @@ export default function ResetPasswordForm() {
     return () => {
       cancelled = true;
     };
-  }, [mode, oobCode]);
+  }, [oobCode, invalidLinkError]);
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-bg px-6">
@@ -76,7 +74,7 @@ export default function ResetPasswordForm() {
             : "Enter a new password for your account."}
         </p>
 
-        {checking ? (
+        {checking && !invalidLinkError ? (
           <p className="mt-8 text-[14px] text-text3">Checking your reset link…</p>
         ) : linkError ? (
           <div className="mt-8 flex w-full flex-col gap-4">

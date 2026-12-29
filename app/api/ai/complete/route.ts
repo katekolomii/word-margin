@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   anthropicModelForTask,
   groqModelForTask,
+  groqReasoningOptions,
   isAiTask,
   maxTokensForTask,
   type AiTask,
@@ -30,6 +31,7 @@ async function completeWithGroq(
   prompt: string,
   task: AiTask,
 ): Promise<string> {
+  const model = groqModelForTask(task);
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -37,7 +39,8 @@ async function completeWithGroq(
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: groqModelForTask(task),
+      model,
+      ...groqReasoningOptions(model),
       temperature: 0.4,
       max_tokens: maxTokensForTask(task),
       messages: [{ role: "user", content: prompt }],
@@ -48,7 +51,13 @@ async function completeWithGroq(
     throw new Error(`Groq request failed (${res.status}): ${detail.slice(0, 200)}`);
   }
   const data = await res.json();
-  return data?.choices?.[0]?.message?.content ?? "";
+  const choice = data?.choices?.[0];
+  const text = choice?.message?.content ?? "";
+  // An empty or cut-off answer is a failure: report it, and don't cache it.
+  if (!text.trim() || choice?.finish_reason === "length") {
+    throw new Error("Groq returned an incomplete answer.");
+  }
+  return text;
 }
 
 async function completeWithAnthropic(

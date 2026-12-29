@@ -1,5 +1,5 @@
-import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
-import { getUser } from "@/lib/firebase/auth";
+import { adminDb } from "@/lib/firebase/admin";
+import { requireUser } from "@/lib/firebase/auth";
 import { SECTIONS, addDays, getMonday, toISODate } from "@/lib/planner";
 
 export type DashboardStats = {
@@ -22,7 +22,7 @@ export type WeeklyActivity = {
 
 /**
  * Design-reference numbers, shown ONLY in the local-dev preview (Firebase not
- * configured or signed out). A real signed-in user always sees their own data,
+ * configured). A real signed-in user always sees their own data,
  * which starts at zero on a fresh account and grows as tasks get completed.
  */
 const FALLBACK_STATS: DashboardStats = {
@@ -93,9 +93,7 @@ function weekRangeLabel(monday: Date): string {
  * used for the unconfigured local-dev preview.
  */
 export async function getStats(): Promise<DashboardStats> {
-  if (!isFirebaseConfigured()) return FALLBACK_STATS;
-
-  const user = await getUser();
+  const user = await requireUser();
   if (!user) return FALLBACK_STATS;
 
   try {
@@ -132,9 +130,7 @@ export async function getStats(): Promise<DashboardStats> {
  * and the progress bar tracks completed sessions against the weekly plan.
  */
 export async function getWeeklyActivity(): Promise<WeeklyActivity> {
-  if (!isFirebaseConfigured()) return FALLBACK_WEEKLY;
-
-  const user = await getUser();
+  const user = await requireUser();
   if (!user) return FALLBACK_WEEKLY;
 
   const { monday, days } = currentWeek();

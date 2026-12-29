@@ -142,8 +142,25 @@ export function formatWeekRange(monday: Date): string {
   return `${fmt.format(monday)} – ${fmt.format(end)}`;
 }
 
-/** ISO date bounds [start, end) for the week containing `date`. */
-export function weekBounds(date: Date): { start: string; end: string } {
-  const monday = getMonday(date);
-  return { start: toISODate(monday), end: toISODate(addDays(monday, 7)) };
+/**
+ * Validate a week sent by the client and return its bounds [start, end).
+ * Accepts only a real "YYYY-MM-DD" date that is a Monday; anything else is
+ * null. Uses UTC arithmetic so the result never depends on the server's
+ * timezone or DST.
+ */
+export function parseWeekStart(
+  value: unknown,
+): { start: string; end: string } | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  // Impossible dates roll over (Feb 30 → Mar 2), so they don't round-trip.
+  if (date.toISOString().slice(0, 10) !== value) return null;
+  if (date.getUTCDay() !== 1) return null;
+
+  date.setUTCDate(date.getUTCDate() + 7);
+  return { start: value, end: date.toISOString().slice(0, 10) };
 }

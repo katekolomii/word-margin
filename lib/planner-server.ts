@@ -1,6 +1,6 @@
 import "server-only";
 import { adminDb } from "@/lib/firebase/admin";
-import { getUser } from "@/lib/firebase/auth";
+import { requireUser } from "@/lib/firebase/auth";
 import {
   SECTIONS,
   toISODate,
@@ -24,12 +24,13 @@ const emptyTargets = (): WeeklyTarget[] =>
 /**
  * Server-side initial load for a planner week. Used by the page for SSR; the
  * client refetches via the API routes when navigating between weeks. Returns
- * empty defaults when unauthenticated so the page still renders.
+ * empty defaults when Firebase isn't configured; redirects to /login without a
+ * session.
  */
 export async function loadPlannerWeek(
   weekStart: Date,
 ): Promise<PlannerWeekData> {
-  const user = await getUser();
+  const user = await requireUser();
   if (!user) return { activities: [], targets: emptyTargets(), notes: "" };
 
   const monday = getMonday(weekStart);

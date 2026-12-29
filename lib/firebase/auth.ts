@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { appBaseUrl } from "./app-url";
 import { adminAuth, isFirebaseConfigured } from "./admin";
 import { SESSION_COOKIE } from "./constants";
@@ -21,13 +23,19 @@ export type AuthUser = {
   name: string | null;
 };
 
-/** The signed-in user, verified from the session cookie. Null when signed out. */
-export async function getUser(): Promise<AuthUser | null> {
-  if (!isFirebaseConfigured()) return null;
+/**
+ * The signed-in user, verified from the session cookie. Null when signed out.
+ * Also asks Firebase whether the session was revoked or the account deleted, so
+ * another device can't write data back after deletion. That is one Auth lookup,
+ * shared through `cache()` by everything rendering the same page.
+ */
+export const getUser = cache(async (): Promise<AuthUser | null> => {
+  // Read cookies first so pages always render per request. Otherwise a build
+  // without Firebase env vars would bake the demo preview into static HTML.
   const session = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!session) return null;
+  if (!isFirebaseConfigured() || !session) return null;
   try {
-    const decoded = await adminAuth().verifySessionCookie(session);
+    const decoded = await adminAuth().verifySessionCookie(session, true);
     return {
       uid: decoded.uid,
       email: decoded.email ?? null,
@@ -36,6 +44,19 @@ export async function getUser(): Promise<AuthUser | null> {
   } catch {
     return null;
   }
+});
+
+/**
+ * The signed-in user for pages and their data loaders; sends everyone else to
+ * /login. Null only when Firebase isn't configured (the local demo preview).
+ * Every loader calls this because layouts don't re-render on client navigation.
+ * `redirect()` throws, so call it outside try/catch. API routes and server
+ * actions should use `getUser()` and return an error instead.
+ */
+export async function requireUser(): Promise<AuthUser | null> {
+  const user = await getUser();
+  if (!user && isFirebaseConfigured()) redirect("/login");
+  return user;
 }
 
 const IDENTITY_TOOLKIT = "https://identitytoolkit.googleapis.com/v1/accounts";
@@ -59,7 +80,8 @@ function authErrorMessage(code: string): string {
   if (code.startsWith("WEAK_PASSWORD")) {
     return "Password must be at least 6 characters.";
   }
-  switch (code) {
+  // Some codes carry details, such as "TOO_MANY_ATTEMPTS_TRY_LATER : Access to…".
+  switch (code.split(" ")[0]) {
     case "EMAIL_EXISTS":
       return "An account with that email already exists.";
     case "INVALID_LOGIN_CREDENTIALS":

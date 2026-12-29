@@ -1,11 +1,14 @@
+import { getUser } from "@/lib/firebase/auth";
 import { getProfile } from "@/lib/profile";
 import { normalizeLevel } from "@/lib/data/topics";
+import DeleteAccountForm from "./DeleteAccountForm";
+import NameForm from "./NameForm";
 import SettingsForm from "./SettingsForm";
 
 export const metadata = { title: "Settings — LangSpace" };
 
 export default async function SettingsPage() {
-  const profile = await getProfile();
+  const [profile, user] = await Promise.all([getProfile(), getUser()]);
   const level = normalizeLevel(profile.level);
 
   return (
@@ -27,8 +30,13 @@ export default async function SettingsPage() {
             <div className="text-[11px] text-text3">{level} learner</div>
           </div>
         </div>
+        <div className="mb-5 border-b-[.5px] border-border2 pb-5">
+          <NameForm initialName={profile.name} />
+        </div>
         <SettingsForm initialLevel={level} />
       </div>
+
+      <DeleteAccountForm email={user?.email ?? null} />
     </main>
   );
 }

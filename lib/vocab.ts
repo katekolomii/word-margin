@@ -1,5 +1,5 @@
-import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
-import { getUser } from "@/lib/firebase/auth";
+import { adminDb } from "@/lib/firebase/admin";
+import { requireUser } from "@/lib/firebase/auth";
 
 export type VocabStatus = "mastered" | "new" | "reviewing";
 
@@ -29,8 +29,8 @@ export type VocabResult = {
   source: "firestore" | "fallback";
 };
 
-// Every user starts with an empty vocabulary. When Firebase isn't configured,
-// the user is signed out, or the query fails, we return zero words (not seeded
+// Every user starts with an empty vocabulary. When Firebase isn't configured
+// or the query fails, we return zero words (not seeded
 // demo content) so the default state is genuinely empty. `source: "fallback"`
 // still drives the "sign in to save" hint without inventing fake data.
 const EMPTY_RESULT: VocabResult = { words: [], total: 0, source: "fallback" };
@@ -57,16 +57,12 @@ function mapSrs(raw: VocabDoc["srs"]): VocabSrs | undefined {
 }
 
 /**
- * Fetch the signed-in user's saved vocabulary for the home page. Falls back to
- * the seed list when Firebase isn't configured, the user is signed out, or the
- * query fails, so the page never breaks while the backend is being set up.
+ * Fetch the signed-in user's saved vocabulary. Returns an empty list when
+ * Firebase isn't configured or the query fails; redirects to /login without a
+ * session.
  */
 export async function getVocabWords(): Promise<VocabResult> {
-  if (!isFirebaseConfigured()) {
-    return EMPTY_RESULT;
-  }
-
-  const user = await getUser();
+  const user = await requireUser();
   if (!user) {
     return EMPTY_RESULT;
   }
@@ -104,9 +100,7 @@ export async function getVocabWords(): Promise<VocabResult> {
  * these in the UI to build the filter chips.
  */
 export async function getVocabCategories(): Promise<string[]> {
-  if (!isFirebaseConfigured()) return [];
-
-  const user = await getUser();
+  const user = await requireUser();
   if (!user) return [];
 
   try {

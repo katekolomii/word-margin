@@ -1,16 +1,16 @@
 import { adminDb } from "@/lib/firebase/admin";
-import { getUser } from "@/lib/firebase/auth";
+import { requireUser } from "@/lib/firebase/auth";
 
 export type Profile = { name: string; level: string };
 
 const FALLBACK: Profile = { name: "Katia", level: "B2" };
 
 /**
- * The signed-in user's profile (name + CEFR level). Falls back to a default
- * when unauthenticated or unconfigured so the UI always has something to show.
+ * The signed-in user's profile (name + CEFR level). The demo profile is only
+ * used when Firebase isn't configured; without a session this redirects to /login.
  */
 export async function getProfile(): Promise<Profile> {
-  const user = await getUser();
+  const user = await requireUser();
   if (!user) return FALLBACK;
 
   try {

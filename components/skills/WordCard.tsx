@@ -1,5 +1,6 @@
 "use client";
 
+import { AiError } from "./AiError";
 import { Icon } from "./Icon";
 import type { WordSelection } from "@/lib/skills/ai";
 
@@ -8,12 +9,16 @@ export function WordCard({
   sel,
   saved,
   onSave,
+  onRetry,
 }: {
   sel: WordSelection;
   saved: string[];
   onSave: (word: string) => void;
+  onRetry: () => void;
 }) {
   const isSaved = saved.some((w) => w.toLowerCase() === sel.word.toLowerCase());
+  // Nothing to save until there is a real definition.
+  const canSave = !isSaved && !!sel.data;
   return (
     <div
       className="anim-fade-up"
@@ -31,7 +36,7 @@ export function WordCard({
         </div>
         <button
           onClick={() => onSave(sel.word)}
-          disabled={isSaved}
+          disabled={!canSave}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -43,14 +48,17 @@ export function WordCard({
             color: "var(--rose)",
             borderRadius: "var(--radius-full)",
             padding: "4px 10px",
-            cursor: isSaved ? "default" : "pointer",
+            cursor: canSave ? "pointer" : "default",
+            opacity: canSave || isSaved ? 1 : 0.5,
           }}
         >
           <Icon name={isSaved ? "check" : "bookmark"} size={12} />
           {isSaved ? "Saved" : "Save word"}
         </button>
       </div>
-      {sel.loading || !sel.data ? (
+      {sel.error ? (
+        <AiError message={sel.error} onRetry={onRetry} style={{ marginTop: 10 }} />
+      ) : sel.loading || !sel.data ? (
         <div
           style={{
             fontSize: 13,

@@ -153,6 +153,7 @@ function Passage({
   sel,
   saved,
   onSave,
+  onRetryWord,
 }: {
   text: string;
   level: string;
@@ -161,6 +162,7 @@ function Passage({
   sel: WordSelection | null;
   saved: string[];
   onSave: (w: string) => void;
+  onRetryWord: () => void;
 }) {
   const paras = text.split(/\n\n/).map((para, pi) => (
     <p key={pi} style={{ fontFamily: "var(--font-serif)", fontSize: 17, lineHeight: 1.85, color: "var(--text)", margin: pi ? "16px 0 0" : 0 }}>
@@ -215,7 +217,7 @@ function Passage({
         </div>
         {paras}
 
-        {sel && <WordCard sel={sel} saved={saved} onSave={onSave} />}
+        {sel && <WordCard sel={sel} saved={saved} onSave={onSave} onRetry={onRetryWord} />}
 
         {saved.length > 0 && (
           <div style={{ marginTop: 20 }}>
@@ -249,6 +251,7 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
   const [saved, setSaved] = useState<string[]>([]);
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [thinking, setThinking] = useState(false);
+  const [tutorError, setTutorError] = useState<string | null>(null);
   const quizStartedAt = useRef<number>(0);
   const sessionRecorded = useRef(false);
 
@@ -314,6 +317,7 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
     setSel(null);
     setSaved([]);
     setMessages([]);
+    setTutorError(null);
     quizStartedAt.current = Date.now();
     sessionRecorded.current = false;
     setTimeout(() => {
@@ -326,23 +330,30 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
     if (!session) return;
     const word = rawTok.replace(/[^A-Za-z'-]/g, "");
     if (!word) return;
-    setSel({ word, loading: true, data: null });
     const sentence =
       session.text.split(/(?<=[.!?])\s+/).find((s) => s.includes(rawTok.trim())) || session.text;
-    const data = await lookupWord(word, sentence);
-    setSel((s) => (s && s.word === word ? { word, loading: false, data } : s));
+    await lookUp(word, sentence);
+  }
+
+  async function lookUp(word: string, sentence: string) {
+    setSel({ word, sentence, loading: true, data: null });
+    const res = await lookupWord(word, sentence);
+    setSel((s) =>
+      s && s.loading && s.word === word && s.sentence === sentence
+        ? { ...s, loading: false, ...(res.ok ? { data: res.data } : { error: res.error }) }
+        : s,
+    );
   }
 
   function saveWord(w: string) {
+    if (sel?.word !== w || !sel.data) return;
     setSaved((arr) => (arr.some((x) => x.toLowerCase() === w.toLowerCase()) ? arr : [...arr, w]));
-    if (sel?.word === w && sel.data?.definition) {
-      void addWord({
-        word: w,
-        pos: normalizePos(sel.data.pos),
-        definition: sel.data.definition,
-        status: "new",
-      });
-    }
+    void addWord({
+      word: w,
+      pos: normalizePos(sel.data.pos),
+      definition: sel.data.definition,
+      status: "new",
+    });
   }
 
   function answer(qi: number, oi: number) {
@@ -354,10 +365,26 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
     const base = messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
     const next: TutorMessage[] = [...base, { role: "user", text }];
     setMessages(next);
+    await requestTutor(next, text);
+  }
+
+  async function requestTutor(history: TutorMessage[], question: string) {
+    if (!session) return;
+    setTutorError(null);
     setThinking(true);
-    const reply = await askTutor(session.text, next, text);
+    const reply = await askTutor(session.text, history, question, level);
     setThinking(false);
-    setMessages((m) => [...m, { role: "tutor", text: reply }]);
+    if (!reply.ok) {
+      setTutorError(reply.error);
+      return;
+    }
+    // Skip the reply if a new session replaced this conversation meanwhile.
+    setMessages((m) => (m === history ? [...m, { role: "tutor", text: reply.data }] : m));
+  }
+
+  function retryTutor() {
+    const last = messages.at(-1);
+    if (last?.role === "user") void requestTutor(messages, last.text);
   }
 
   return (
@@ -402,10 +429,10 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 22, alignItems: "start" }}>
             <div onClick={(e) => e.stopPropagation()}>
-              <Passage text={session.text} level={level} genre={genre} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
+              <Passage text={session.text} level={level} genre={genre} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} onRetryWord={() => sel && void lookUp(sel.word, sel.sentence)} />
             </div>
             <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
-            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} total={total} />
+            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} error={messages.at(-1)?.role === "user" ? tutorError : null} onRetry={retryTutor} total={total} />
           </div>
         </div>
       )}

@@ -2,27 +2,28 @@ import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
 import {
-  getMonday,
   isSection,
-  toISODate,
-  weekBounds,
+  parseWeekStart,
   type DayOfWeek,
   type PlannedActivity,
   type Section,
 } from "@/lib/planner";
 
-// GET /api/planner/activities?weekStart=<iso>
+// GET /api/planner/activities?weekStart=<YYYY-MM-DD, a Monday>
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const weekStartParam = searchParams.get("weekStart");
-  if (!weekStartParam) {
-    return NextResponse.json({ error: "weekStart is required" }, { status: 400 });
+  const week = parseWeekStart(searchParams.get("weekStart"));
+  if (!week) {
+    return NextResponse.json(
+      { error: "weekStart must be a Monday in YYYY-MM-DD format" },
+      { status: 400 },
+    );
   }
 
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { start, end } = weekBounds(new Date(weekStartParam));
+  const { start, end } = week;
 
   try {
     const db = adminDb();
@@ -93,18 +94,20 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json({ error: "Invalid dayOfWeek" }, { status: 400 });
   }
-  if (typeof weekStart !== "string") {
-    return NextResponse.json({ error: "Invalid weekStart" }, { status: 400 });
+  const week = parseWeekStart(weekStart);
+  if (!week) {
+    return NextResponse.json(
+      { error: "weekStart must be a Monday in YYYY-MM-DD format" },
+      { status: 400 },
+    );
   }
-
-  const weekStartDate = toISODate(getMonday(new Date(weekStart)));
 
   try {
     const ref = await adminDb().collection("planner_activities").add({
       userId: user.uid,
       section,
       dayOfWeek,
-      weekStart: weekStartDate,
+      weekStart: week.start,
       createdAt: new Date().toISOString(),
     });
 
@@ -112,7 +115,7 @@ export async function POST(request: Request) {
       id: ref.id,
       section,
       dayOfWeek: dayOfWeek as DayOfWeek,
-      weekStart: weekStartDate,
+      weekStart: week.start,
       completed: false,
     };
 

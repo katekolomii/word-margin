@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
 import { Stepper, type Step } from "@/components/skills/Stepper";
+import { AiError } from "@/components/skills/AiError";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
@@ -38,6 +39,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
   const [vocabAdded, setVocabAdded] = useState<Record<number, boolean>>({});
+  const [error, setError] = useState<string | null>(null);
   const startedAt = useRef<number>(0);
   const completedRef = useRef(false);
 
@@ -47,10 +49,16 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
 
   async function check() {
     if (!text.trim()) return;
+    setError(null);
     setChecking(true);
     const t0 = startedAt.current || Date.now();
-    const fb = await checkWriting(topic, text, userLevel);
-    setFeedback(fb);
+    const result = await checkWriting(topic, text, userLevel);
+    if (!result.ok) {
+      setError(result.error);
+      setChecking(false);
+      return;
+    }
+    setFeedback(result.data);
     setAdded({});
     setDismissed({});
     setVocabAdded({});
@@ -105,6 +113,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
               </div>
             </div>
           </div>
+          {error && <AiError message={error} onRetry={check} style={{ marginTop: 12 }} />}
         </div>
       )}
 

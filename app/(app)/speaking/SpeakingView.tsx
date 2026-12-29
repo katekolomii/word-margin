@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/skills/Icon";
 import { Stepper, type Step } from "@/components/skills/Stepper";
+import { AiError } from "@/components/skills/AiError";
 import { ScoreRing, FlipCard } from "@/components/skills/Feedback";
 import { checkWriting, type WritingFeedback, type VocabNote, type FlowIssue } from "@/lib/skills/ai";
 import { topics, type Level } from "@/lib/data/topics";
@@ -27,7 +28,7 @@ const STEPS: Step[] = [
   { key: "cards", label: "Save cards", icon: "bookmark" },
 ];
 
-type Phase = "idle" | "recording" | "transcribing";
+type Phase = "idle" | "recording" | "transcribing" | "checking";
 
 
 function Recorder({
@@ -44,10 +45,10 @@ function Recorder({
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "34px 24px", boxShadow: "var(--shadow-sm)", textAlign: "center" }}>
-      {phase === "transcribing" ? (
+      {phase === "transcribing" || phase === "checking" ? (
         <div>
           <span className="ls-spin" style={{ width: 30, height: 30, border: "3px solid var(--border)", borderTopColor: "var(--violet)", borderRadius: "50%", display: "inline-block", marginBottom: 14 }} />
-          <div style={{ fontFamily: "var(--font-serif)", fontSize: 18, color: "var(--text)" }}>Transcribing your response…</div>
+          <div style={{ fontFamily: "var(--font-serif)", fontSize: 18, color: "var(--text)" }}>{phase === "checking" ? "Getting your feedback…" : "Transcribing your response…"}</div>
         </div>
       ) : (
         <>
@@ -93,6 +94,15 @@ function Recorder({
   );
 }
 
+function TranscriptCard({ text }: { text: string }) {
+  return (
+    <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "18px 22px", marginBottom: 18, boxShadow: "var(--shadow-sm)" }}>
+      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 8 }}>Your transcript</div>
+      <p style={{ fontFamily: "var(--font-serif)", fontSize: 16, color: "var(--text)", lineHeight: 1.7, margin: 0 }}>{text}</p>
+    </div>
+  );
+}
+
 export default function SpeakingView({ userLevel }: { userLevel: Level }) {
   const topicList = topics.speaking[userLevel];
   const [topic, setTopic] = useState("");
@@ -104,7 +114,10 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
   const [dismissed, setDismissed] = useState<Record<number, boolean>>({});
   const [vocabAdded, setVocabAdded] = useState<Record<number, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const startedAt = useRef<number>(0);
+  // The topic and practice time behind the current transcript, for feedback retries.
+  const answerRef = useRef({ topic: "", mins: 0 });
   const completedRef = useRef(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -126,6 +139,7 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
 
   async function start() {
     setError(null);
+    setFeedbackError(null);
     setSeconds(0);
     setTranscript("");
     setFeedback(null);
@@ -185,28 +199,38 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
 
       setTranscript(text);
       const t0 = startedAt.current || Date.now();
-      const fb = await checkWriting(topic, text, userLevel);
-      setFeedback(fb);
-      setAdded({});
-      setDismissed({});
-      setVocabAdded({});
-      setPhase("idle");
-      const mins = (Date.now() - t0) / 60000;
-      recordSession("speaking", mins);
-      // Reaching feedback records a "speaking" completion (crosses off a planned
-      // task, or logs an ad-hoc one). Guard so re-recording doesn't double-count.
-      if (!completedRef.current) {
-        completedRef.current = true;
-        void recordSkillCompletion("speaking");
-      }
-      setTimeout(() => {
-        const el = document.getElementById("sp-feedback");
-        if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
-      }, 60);
+      answerRef.current = { topic, mins: (Date.now() - t0) / 60000 };
+      await getFeedback(text);
     } catch {
       setError("Couldn't transcribe your recording. Please try again.");
       setPhase("idle");
     }
+  }
+
+  async function getFeedback(text: string) {
+    setFeedbackError(null);
+    setPhase("checking");
+    const result = await checkWriting(answerRef.current.topic, text, userLevel);
+    setPhase("idle");
+    if (!result.ok) {
+      setFeedbackError(result.error);
+      return;
+    }
+    setFeedback(result.data);
+    setAdded({});
+    setDismissed({});
+    setVocabAdded({});
+    recordSession("speaking", answerRef.current.mins);
+    // Reaching feedback records a "speaking" completion (crosses off a planned
+    // task, or logs an ad-hoc one). Guard so re-recording doesn't double-count.
+    if (!completedRef.current) {
+      completedRef.current = true;
+      void recordSkillCompletion("speaking");
+    }
+    setTimeout(() => {
+      const el = document.getElementById("sp-feedback");
+      if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
+    }, 60);
   }
 
   return (
@@ -243,14 +267,20 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
         </div>
       )}
 
+      {transcript && !feedback && (
+        <div style={{ marginTop: 24 }}>
+          {feedbackError && (
+            <AiError message={feedbackError} onRetry={() => void getFeedback(transcript)} style={{ marginBottom: 12 }} />
+          )}
+          <TranscriptCard text={transcript} />
+        </div>
+      )}
+
       {feedback && (
         <div id="sp-feedback" style={{ marginTop: 36 }}>
           <div style={LABEL}>Step 3 — AI feedback</div>
 
-          <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "18px 22px", marginBottom: 18, boxShadow: "var(--shadow-sm)" }}>
-            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 8 }}>Your transcript</div>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: 16, color: "var(--text)", lineHeight: 1.7, margin: 0 }}>{transcript}</p>
-          </div>
+          <TranscriptCard text={transcript} />
 
           {/* Score + message */}
           <div style={{ display: "flex", gap: 18, alignItems: "center", background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "20px 24px", marginBottom: 24, boxShadow: "var(--shadow-sm)" }}>

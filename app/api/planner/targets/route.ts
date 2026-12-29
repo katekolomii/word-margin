@@ -4,22 +4,25 @@ import { getUser } from "@/lib/firebase/auth";
 import {
   SECTIONS,
   isSection,
-  weekBounds,
+  parseWeekStart,
   type WeeklyTarget,
 } from "@/lib/planner";
 
-// GET /api/planner/targets?weekStart=<iso>
+// GET /api/planner/targets?weekStart=<YYYY-MM-DD, a Monday>
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const weekStartParam = searchParams.get("weekStart");
-  if (!weekStartParam) {
-    return NextResponse.json({ error: "weekStart is required" }, { status: 400 });
+  const week = parseWeekStart(searchParams.get("weekStart"));
+  if (!week) {
+    return NextResponse.json(
+      { error: "weekStart must be a Monday in YYYY-MM-DD format" },
+      { status: 400 },
+    );
   }
 
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { start, end } = weekBounds(new Date(weekStartParam));
+  const { start, end } = week;
 
   try {
     const db = adminDb();

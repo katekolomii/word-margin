@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AiError } from "./AiError";
 import { Icon } from "./Icon";
 import type { TutorMessage } from "@/lib/skills/ai";
 
@@ -16,19 +17,24 @@ export function Tutor({
   messages,
   onSend,
   thinking,
+  error,
+  onRetry,
   total,
 }: {
   unlocked: boolean;
   messages: TutorMessage[];
   onSend: (text: string) => void;
   thinking: boolean;
+  /** Why the last question got no answer, if it failed. */
+  error: string | null;
+  onRetry: () => void;
   total: number;
 }) {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, thinking]);
+  }, [messages, thinking, error]);
 
   function send(text?: string) {
     const t = (text ?? input).trim();
@@ -122,6 +128,7 @@ export function Tutor({
               </div>
             </div>
           )}
+          {error && !thinking && <AiError message={error} onRetry={onRetry} />}
         </div>
 
         {unlocked && (

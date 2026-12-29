@@ -3,35 +3,32 @@
 import { useEffect, useRef, useState } from "react";
 
 export default function WeekNotes({
-  weekKey,
   initialNotes,
   onSave,
 }: {
-  // Changing weekKey resets the textarea to the new week's notes.
-  weekKey: string;
-  initialNotes: string;
+  // Null until the week's notes have loaded. Give each week its own `key` so
+  // a pending save always belongs to the week it was typed in.
+  initialNotes: string | null;
   onSave: (notes: string) => void;
 }) {
-  const [value, setValue] = useState(initialNotes);
+  const [value, setValue] = useState(initialNotes ?? "");
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [prevWeekKey, setPrevWeekKey] = useState(weekKey);
+  const pendingSave = useRef<(() => void) | null>(null);
 
-  if (weekKey !== prevWeekKey) {
-    setPrevWeekKey(weekKey);
-    setValue(initialNotes);
+  function save(next: string) {
+    if (timeout.current) clearTimeout(timeout.current);
+    pendingSave.current = null;
+    onSave(next);
   }
-
-  // Clean up any pending debounce on unmount.
-  useEffect(() => {
-    return () => {
-      if (timeout.current) clearTimeout(timeout.current);
-    };
-  }, []);
 
   function scheduleSave(next: string) {
     if (timeout.current) clearTimeout(timeout.current);
-    timeout.current = setTimeout(() => onSave(next), 800);
+    pendingSave.current = () => save(next);
+    timeout.current = setTimeout(() => save(next), 800);
   }
+
+  // Save, rather than drop, a pending edit when the week or view changes.
+  useEffect(() => () => pendingSave.current?.(), []);
 
   return (
     <div className="rounded-[14px] border-[.5px] border-border2 bg-bg2 px-[18px] py-[14px]">
@@ -44,10 +41,8 @@ export default function WeekNotes({
           setValue(e.target.value);
           scheduleSave(e.target.value);
         }}
-        onBlur={() => {
-          if (timeout.current) clearTimeout(timeout.current);
-          onSave(value);
-        }}
+        onBlur={() => save(value)}
+        disabled={initialNotes === null}
         placeholder="Add notes about your goals this week..."
         className="min-h-[52px] w-full resize-none border-none bg-transparent text-[12px] leading-[1.65] text-text2 outline-none placeholder:italic placeholder:text-text3"
       />

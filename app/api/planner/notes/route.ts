@@ -1,25 +1,26 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
-import { getMonday, toISODate } from "@/lib/planner";
+import { parseWeekStart } from "@/lib/planner";
 
-// GET /api/planner/notes?weekStart=<iso>
+// GET /api/planner/notes?weekStart=<YYYY-MM-DD, a Monday>
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const weekStartParam = searchParams.get("weekStart");
-  if (!weekStartParam) {
-    return NextResponse.json({ error: "weekStart is required" }, { status: 400 });
+  const week = parseWeekStart(searchParams.get("weekStart"));
+  if (!week) {
+    return NextResponse.json(
+      { error: "weekStart must be a Monday in YYYY-MM-DD format" },
+      { status: 400 },
+    );
   }
 
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const weekStart = toISODate(getMonday(new Date(weekStartParam)));
-
   try {
     const snap = await adminDb()
       .collection("planner_weeks")
-      .doc(`${user.uid}_${weekStart}`)
+      .doc(`${user.uid}_${week.start}`)
       .get();
 
     return NextResponse.json({ notes: snap.data()?.notes ?? "" });
@@ -42,20 +43,26 @@ export async function PATCH(request: Request) {
   }
 
   const { weekStart, notes } = body;
-  if (typeof weekStart !== "string" || typeof notes !== "string") {
+  if (typeof notes !== "string") {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const weekStartDate = toISODate(getMonday(new Date(weekStart)));
+  const week = parseWeekStart(weekStart);
+  if (!week) {
+    return NextResponse.json(
+      { error: "weekStart must be a Monday in YYYY-MM-DD format" },
+      { status: 400 },
+    );
+  }
 
   try {
     await adminDb()
       .collection("planner_weeks")
-      .doc(`${user.uid}_${weekStartDate}`)
+      .doc(`${user.uid}_${week.start}`)
       .set(
         {
           userId: user.uid,
-          weekStart: weekStartDate,
+          weekStart: week.start,
           notes,
           updatedAt: new Date().toISOString(),
         },

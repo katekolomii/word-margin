@@ -1,8 +1,9 @@
 // Client-side AI helpers for the skill screens. Each calls the server route
-// /api/ai/complete and degrades to a deterministic fallback when AI isn't
-// configured (no provider key) or the call fails -- so every screen works out of
-// the box and lights up real AI the moment a GROQ_API_KEY (or ANTHROPIC_API_KEY)
-// is added.
+// /api/ai/complete and returns `{ ok: false, error }` when AI isn't configured
+// (no GROQ_API_KEY or ANTHROPIC_API_KEY), a limit is hit, the call fails or the
+// reply is malformed. Screens show that error; never substitute made-up content.
+
+export type AiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export type WordData = {
   pos: string;
@@ -13,8 +14,10 @@ export type WordData = {
 
 export type WordSelection = {
   word: string;
+  sentence: string;
   loading: boolean;
   data: WordData | null;
+  error?: string;
 };
 
 export type QuizQuestion = {
@@ -57,7 +60,7 @@ export type WritingFeedback = {
     transitions: string;
     paragraph_level: string;
     reader_experience: string;
-  };
+  } | null;
   what_you_nailed: string[];
 };
 
@@ -69,6 +72,18 @@ type AiRequest = {
   cacheKey?: string;
 };
 
+class AiRequestError extends Error {
+  readonly status: number;
+  readonly detail?: string;
+  readonly notConfigured: boolean;
+  constructor(status: number, detail?: string) {
+    super(detail || `AI unavailable (${status})`);
+    this.status = status;
+    this.detail = detail;
+    this.notConfigured = status === 503 && /not configured/i.test(detail ?? "");
+  }
+}
+
 /** POST a prompt to the server AI route. Throws when AI is unavailable. */
 async function aiComplete({ prompt, task, cacheKey }: AiRequest): Promise<string> {
   const res = await fetch("/api/ai/complete", {
@@ -78,25 +93,46 @@ async function aiComplete({ prompt, task, cacheKey }: AiRequest): Promise<string
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
-    throw new Error(detail?.error || `AI unavailable (${res.status})`);
+    throw new AiRequestError(res.status, str(detail?.error) || undefined);
   }
   const data = await res.json();
   if (typeof data.text !== "string") throw new Error("Bad AI response");
   return data.text;
 }
 
-async function aiJSON<T>(request: AiRequest, fallback: T): Promise<T> {
-  try {
-    const raw = await aiComplete(request);
-    return JSON.parse(
-      raw
-        .trim()
-        .replace(/^```json?/i, "")
-        .replace(/```$/, ""),
-    ) as T;
-  } catch {
-    return fallback;
+/** What to tell the learner when a call fails. `general` covers everything but
+ *  the cases where simply trying again now can't help. */
+function aiFailureMessage(e: unknown, general: string): string {
+  if (e instanceof AiRequestError) {
+    if (e.status === 429) {
+      return e.detail ?? "You've reached the AI usage limit for now. Please try again later.";
+    }
+    if (e.notConfigured) return "AI is not configured, so this feature isn't available.";
+    if (e.status === 401) return "Your session has expired. Please sign in again.";
   }
+  return general;
+}
+
+/** Parse a model's JSON reply, tolerating a markdown code fence. Throws if invalid. */
+function parseModelJSON(raw: string): unknown {
+  return JSON.parse(
+    raw
+      .trim()
+      .replace(/^```(?:json)?/i, "")
+      .replace(/```$/, ""),
+  );
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function records(v: unknown): Record<string, unknown>[] {
+  return Array.isArray(v) ? v.filter(isRecord) : [];
+}
+
+function str(v: unknown): string {
+  return typeof v === "string" ? v.trim() : "";
 }
 
 const wordLookupCache = new Map<string, WordData>();
@@ -107,30 +143,36 @@ function wordCacheKey(word: string, sentence: string): string {
 
 // ── Reading / Listening ──────────────────────────────────────────────────────
 
-/** Dictionary entry for a word, in context. */
-export async function lookupWord(word: string, sentence: string): Promise<WordData> {
+/** Dictionary entry for a word, in context. Only successful lookups are cached. */
+export async function lookupWord(word: string, sentence: string): Promise<AiResult<WordData>> {
   const clean = word.replace(/[^A-Za-z'-]/g, "");
   const cacheKey = wordCacheKey(clean, sentence);
   const hit = wordLookupCache.get(cacheKey);
-  if (hit) return hit;
+  if (hit) return { ok: true, data: hit };
 
-  const fb: WordData = {
-    pos: "",
-    phonetic: "",
-    definition: "Definition unavailable offline.",
-    example: sentence,
-  };
-  const data = await aiJSON<WordData>(
-    {
+  try {
+    const raw = await aiComplete({
       task: "lookup",
       prompt:
         `Dictionary entry for the word "${clean}" as used in: "${sentence}". Reply ONLY minified JSON: ` +
         `{"pos":"part of speech, one word uppercase","phonetic":"IPA in slashes","definition":"one clear gloss","example":"a short example sentence using the word"}.`,
-    },
-    fb,
-  );
-  wordLookupCache.set(cacheKey, data);
-  return data;
+    });
+    const j = parseModelJSON(raw);
+    if (!isRecord(j) || !str(j.definition)) throw new Error("Malformed definition");
+    const data: WordData = {
+      pos: str(j.pos),
+      phonetic: str(j.phonetic),
+      definition: str(j.definition),
+      example: str(j.example),
+    };
+    wordLookupCache.set(cacheKey, data);
+    return { ok: true, data };
+  } catch (e) {
+    return {
+      ok: false,
+      error: aiFailureMessage(e, "Couldn't look up this word. Please try again."),
+    };
+  }
 }
 
 type RawQuizItem = {
@@ -243,6 +285,9 @@ export async function makeQuiz(
       cacheKey: await quizCacheKey(text, level, n),
     });
   } catch (e) {
+    if (e instanceof AiRequestError && (e.status === 429 || e.notConfigured)) {
+      return { ok: false, error: aiFailureMessage(e, "") };
+    }
     const msg = e instanceof Error ? e.message : "";
     if (/rate limit|quota|tokens per day|TPD|429/i.test(msg)) {
       return {
@@ -295,69 +340,103 @@ export async function makeQuiz(
   return { ok: true, questions };
 }
 
-/** A short tutor reply grounded in the passage + conversation so far. */
+/**
+ * A short tutor reply grounded in the passage + conversation so far. Learner
+ * messages in `history` that never got a reply (the question being asked now, or
+ * one whose request failed) are left out, so `q` appears exactly once.
+ */
 export async function askTutor(
   text: string,
   history: TutorMessage[],
   q: string,
-): Promise<string> {
+  level: string,
+): Promise<AiResult<string>> {
   try {
     const convo = history
+      .filter((m, i) => m.role === "tutor" || history[i + 1]?.role === "tutor")
       .map((m) => `${m.role === "user" ? "Learner" : "Tutor"}: ${m.text}`)
       .join("\n");
-    const includePassage = history.length === 0;
-    const passageBlock = includePassage
-      ? `PASSAGE:\n${text}\n\n`
-      : "Continue helping the learner about the same passage as before.\n\n";
-    return (
+    const reply = (
       await aiComplete({
         task: "tutor",
         prompt:
-          `You are a warm, precise language tutor helping a B2 English learner understand a passage. ` +
-          `Answer in 2-4 sentences, concrete and encouraging.\n\n${passageBlock}${convo}\nLearner: ${q}\nTutor:`,
+          `You are a warm, precise language tutor helping a ${level} English learner understand a passage. ` +
+          `Answer in 2-4 sentences, concrete and encouraging, in language a ${level} learner can follow.\n\n` +
+          `PASSAGE:\n${capPassage(text)}\n\n${convo}\nLearner: ${q}\nTutor:`,
       })
     ).trim();
-  } catch {
-    return "I can give a fuller answer when connected, but in short: look at how the word's connotations interact with the surrounding imagery -- that contrast usually carries the author's intent.";
+    if (!reply) throw new Error("Empty tutor reply");
+    return { ok: true, data: reply };
+  } catch (e) {
+    return {
+      ok: false,
+      error: aiFailureMessage(e, "The tutor couldn't answer just now. Please try again."),
+    };
   }
 }
 
 // ── Writing / Speaking ───────────────────────────────────────────────────────
 
-const FALLBACK_FEEDBACK: WritingFeedback = {
-  score: 78,
-  message: "You have clear ideas and a real voice here -- just a few grammar patterns to tighten up.",
-  grammar: [
-    { mistake: "I am living here since five years", correction: "I have lived here for five years", why: 'Use present perfect for duration up to now; "for" marks a length of time.' },
-    { mistake: "It depends of the weather", correction: "It depends on the weather", why: '"Depend" always takes "on", not "of".' },
-    { mistake: "informations about the city", correction: "information about the city", why: '"Information" is uncountable -- no plural "-s".' },
-  ],
-  vocabulary: [
-    { word_or_phrase: "very good", feedback: "too vague -- it tells me nothing specific", try_instead: "excellent / remarkable / impressive", why: "Precise adjectives show stronger range at B1+ level." },
-  ],
-  flow: {
-    big_picture: "The main idea is clear and you stick to the topic throughout. The argument holds together but feels more like a list of points than a developed line of thought.",
-    what_works: "Your opening sentence sets the scene well, and your examples are relevant and concrete.",
-    where_you_lose_me: [
-      {
-        location: "Second paragraph",
-        problem: "The jump from your first point to the second feels abrupt -- there is no signal that you are shifting to a related but different idea.",
-        how_to_fix: 'Add a short transition sentence that connects the two ideas, e.g. "This also means that..." or "Another consequence of this is..."',
-      },
-    ],
-    transitions: "Most sentences stand alone rather than connecting back to the previous one. Try using words like \"however\", \"as a result\", or \"building on this\" to show how your ideas relate.",
-    paragraph_level: "Each paragraph has one central idea, which is good. They could build on each other more -- right now they feel like separate points rather than a developing argument.",
-    reader_experience: "I had to reread the final paragraph to understand how it connected to your opening. A concluding sentence that echoes your introduction would make the whole piece feel more complete.",
-  },
-  what_you_nailed: ["Consistent focus on the topic", "Good use of concrete examples", "Natural, readable sentences"],
-};
+/**
+ * Validate the model's feedback. The score, message and grammar list are
+ * required -- if any is malformed the whole reply is rejected (null), because a
+ * score without its corrections would mislead. Optional sections are dropped
+ * when malformed.
+ */
+function parseFeedback(raw: string): WritingFeedback | null {
+  const j = parseModelJSON(raw);
+  if (!isRecord(j)) return null;
+  const { score, message, grammar } = j;
+  if (typeof score !== "number" || !(score >= 0 && score <= 100)) return null;
+  if (typeof message !== "string" || !Array.isArray(grammar)) return null;
+
+  const corrections: Correction[] = [];
+  for (const g of grammar) {
+    if (!isRecord(g) || !str(g.mistake) || !str(g.correction)) return null;
+    corrections.push({ mistake: str(g.mistake), correction: str(g.correction), why: str(g.why) });
+  }
+
+  const flow = isRecord(j.flow) ? j.flow : {};
+  return {
+    score: Math.round(score),
+    message,
+    grammar: corrections,
+    vocabulary: records(j.vocabulary)
+      .map((v) => ({
+        word_or_phrase: str(v.word_or_phrase),
+        feedback: str(v.feedback),
+        try_instead: str(v.try_instead),
+        why: str(v.why),
+      }))
+      .filter((v) => v.word_or_phrase && v.try_instead),
+    flow: str(flow.big_picture)
+      ? {
+          big_picture: str(flow.big_picture),
+          what_works: str(flow.what_works),
+          where_you_lose_me: records(flow.where_you_lose_me)
+            .map((f) => ({
+              location: str(f.location),
+              problem: str(f.problem),
+              how_to_fix: str(f.how_to_fix),
+            }))
+            .filter((f) => f.problem),
+          transitions: str(flow.transitions),
+          paragraph_level: str(flow.paragraph_level),
+          reader_experience: str(flow.reader_experience),
+        }
+      : null,
+    what_you_nailed: Array.isArray(j.what_you_nailed)
+      ? j.what_you_nailed.map(str).filter(Boolean)
+      : [],
+  };
+}
 
 /** Grade a learner's writing/transcript and return corrections. */
 export async function checkWriting(
   topic: string,
   text: string,
   level: string,
-): Promise<WritingFeedback> {
+): Promise<AiResult<WritingFeedback>> {
   try {
     const raw = await aiComplete({
       task: "writing",
@@ -372,15 +451,13 @@ export async function checkWriting(
         `{"score":0-100,"message":"one warm, genuine sentence to the student","grammar":[{"mistake":"exact phrase from their text","correction":"what it should be","why":"short reason"}],"vocabulary":[{"word_or_phrase":"what you used","feedback":"why this doesn't quite work (too informal / vague / wrong tone / imprecise)","try_instead":"better option","why":"short reason"}],"flow":{"big_picture":"Does your argument or story actually make sense from start to finish? Are your main ideas clear?","what_works":"What connections between ideas are strong here","where_you_lose_me":[{"location":"which part / which paragraph","problem":"what happens here that breaks the flow (abrupt jump / idea not developed / unclear connection / repetition / missing link)","how_to_fix":"specific way to strengthen this (add transition / develop the idea more / connect back to previous point / explain the link between sentences)"}],"transitions":"Do you move smoothly between ideas, or do they feel choppy? Any advice?","paragraph_level":"How well do your paragraphs stick to one main idea? Do they build on each other?","reader_experience":"Where did I get confused or have to reread? What would make this clearer to follow?"},"what_you_nailed":["what you did really well"]}\n\n` +
         `TEXT:\n${text}`,
     });
-    const j = JSON.parse(
-      raw
-        .trim()
-        .replace(/^```json?/i, "")
-        .replace(/```$/, ""),
-    ) as WritingFeedback;
-    if (typeof j.score === "number" && Array.isArray(j.grammar)) return j;
-    throw new Error("bad shape");
-  } catch {
-    return FALLBACK_FEEDBACK;
+    const feedback = parseFeedback(raw);
+    if (!feedback) throw new Error("Malformed feedback");
+    return { ok: true, data: feedback };
+  } catch (e) {
+    return {
+      ok: false,
+      error: aiFailureMessage(e, "Couldn't get feedback right now. Please try again."),
+    };
   }
 }

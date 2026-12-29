@@ -22,8 +22,9 @@ function isPublic(pathname: string) {
  * Lightweight route guard that runs on every request. It only checks for the
  * presence of the session cookie — full verification happens server-side on
  * each data access via `getUser()` (the Admin SDK can't run on the Edge
- * runtime). An unauthenticated user is sent to /login; a signed-in one is kept
- * off the auth pages.
+ * runtime). A request without a cookie is sent to /login. A cookie alone never
+ * redirects away from /login or /signup: it may be expired or invalid, so those
+ * pages verify the session themselves.
  *
  * No-op when Firebase isn't configured, so local dev still renders.
  */
@@ -44,12 +45,6 @@ export async function updateSession(request: NextRequest) {
     }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-
-  if (hasSession && (pathname === "/login" || pathname === "/signup")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
     return NextResponse.redirect(url);
   }
 

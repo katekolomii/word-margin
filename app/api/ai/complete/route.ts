@@ -17,7 +17,7 @@ import { checkAiRateLimit } from "@/lib/rate-limit";
  * trusted from the body. Provider is chosen by which key is present:
  *   1. GROQ_API_KEY     → Groq (OpenAI-compatible chat completions)
  *   2. ANTHROPIC_API_KEY → Claude
- *   3. neither          → 503, and the client screens fall back to sample content.
+ *   3. neither          → 503, and the client screens say AI is not configured.
  *
  * Optional `task` routes cheap calls (lookup, tutor) to a smaller Groq model and
  * caps output tokens per task. Optional `cacheKey` returns a cached quiz response

@@ -57,7 +57,7 @@ export default function PlannerCalendar({
         const responses = await Promise.all(
           mondays.map((m) =>
             fetch(
-              `/api/planner/activities?weekStart=${encodeURIComponent(m.toISOString())}`,
+              `/api/planner/activities?weekStart=${toISODate(m)}`,
             ),
           ),
         );

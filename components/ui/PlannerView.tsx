@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   addWeeks,
   fromISODate,
   getMonday,
   formatWeekRange,
+  toISODate,
   type DayOfWeek,
   type PlannedActivity,
   type Section,
@@ -38,7 +39,11 @@ export default function PlannerView({
   const [activities, setActivities] =
     useState<PlannedActivity[]>(initialActivities);
   const [targets, setTargets] = useState<WeeklyTarget[]>(initialTargets);
-  const [notes, setNotes] = useState<string>(initialNotes);
+  // Notes remember their week so they are never shown or saved under another.
+  const [notes, setNotes] = useState({
+    week: initialWeekStartISO,
+    text: initialNotes,
+  });
 
   const [modalDay, setModalDay] = useState<DayOfWeek | null>(null);
   const [selectedSections, setSelectedSections] = useState<Section[]>([]);
@@ -46,18 +51,21 @@ export default function PlannerView({
   const [weekLoading, setWeekLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const weekKey = weekStart.toISOString();
+  const weekKey = toISODate(weekStart);
+  const latestWeek = useRef(weekKey);
 
   async function loadWeek(ws: Date) {
-    const iso = ws.toISOString();
+    const week = toISODate(ws);
+    latestWeek.current = week;
     setError(null);
     setWeekLoading(true);
     try {
       const [aRes, tRes, nRes] = await Promise.all([
-        fetch(`/api/planner/activities?weekStart=${encodeURIComponent(iso)}`),
-        fetch(`/api/planner/targets?weekStart=${encodeURIComponent(iso)}`),
-        fetch(`/api/planner/notes?weekStart=${encodeURIComponent(iso)}`),
+        fetch(`/api/planner/activities?weekStart=${week}`),
+        fetch(`/api/planner/targets?weekStart=${week}`),
+        fetch(`/api/planner/notes?weekStart=${week}`),
       ]);
+      if (latestWeek.current !== week) return;
       if (!aRes.ok || !tRes.ok || !nRes.ok) {
         setError("Couldn't load this week. Please try again.");
         return;
@@ -65,13 +73,16 @@ export default function PlannerView({
       const a = await aRes.json();
       const t = await tRes.json();
       const n = await nRes.json();
+      // The learner moved on to another week while this one was loading.
+      if (latestWeek.current !== week) return;
       setActivities(a.activities);
       setTargets(t.targets);
-      setNotes(n.notes);
+      setNotes({ week, text: n.notes });
     } catch {
+      if (latestWeek.current !== week) return;
       setError("Couldn't load this week. Please try again.");
     } finally {
-      setWeekLoading(false);
+      if (latestWeek.current === week) setWeekLoading(false);
     }
   }
 
@@ -109,7 +120,7 @@ export default function PlannerView({
             body: JSON.stringify({
               section,
               dayOfWeek: day,
-              weekStart: weekStart.toISOString(),
+              weekStart: weekKey,
             }),
           });
           return res;
@@ -213,13 +224,13 @@ export default function PlannerView({
     }
   }
 
-  async function saveNotes(text: string) {
-    setNotes(text);
+  async function saveNotes(week: string, text: string) {
+    setNotes((cur) => (cur.week === week ? { week, text } : cur));
     try {
       const res = await fetch("/api/planner/notes", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ weekStart: weekStart.toISOString(), notes: text }),
+        body: JSON.stringify({ weekStart: week, notes: text }),
       });
       if (!res.ok) setError("Could not save notes.");
     } catch {
@@ -302,9 +313,9 @@ export default function PlannerView({
           </div>
 
           <WeekNotes
-            weekKey={weekKey}
-            initialNotes={notes}
-            onSave={saveNotes}
+            key={`${weekKey}:${notes.week === weekKey}`}
+            initialNotes={notes.week === weekKey ? notes.text : null}
+            onSave={(text) => saveNotes(weekKey, text)}
           />
           <div className="h-[60px]" />
         </>

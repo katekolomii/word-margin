@@ -19,6 +19,7 @@ import {
 } from "@/lib/skills/ai";
 import { normalizePos } from "@/lib/vocab-format";
 import { addWord } from "@/app/(app)/_actions/vocab";
+import { LEVELS, type Level } from "@/lib/data/topics";
 
 // --- YouTube IFrame Player ---------------------------------------------------
 // Real audio for the Listening screen. We can't pull the raw stream, so we embed
@@ -134,7 +135,6 @@ function useYouTube(videoId: string | null, handlers: YTHandlers) {
   };
 }
 
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const SOURCES = [
   { key: "podcast", label: "Podcast", icon: "listening" as const },
   { key: "news", label: "News", icon: "reading" as const },
@@ -191,8 +191,8 @@ function AddCard({
 }: {
   url: string;
   setUrl: (s: string) => void;
-  level: string;
-  setLevel: (s: string) => void;
+  level: Level;
+  setLevel: (s: Level) => void;
   source: string | null;
   setSource: (s: string | null) => void;
   onGenerate: () => void;
@@ -289,6 +289,7 @@ function Player({
   sel,
   saved,
   onSave,
+  onRetryWord,
 }: {
   level: string;
   source: string | null;
@@ -305,6 +306,7 @@ function Player({
   sel: WordSelection | null;
   saved: string[];
   onSave: (w: string) => void;
+  onRetryWord: () => void;
 }) {
   const active = lines.reduce((acc, l, i) => (time >= l.t ? i : acc), 0);
   const lineRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
@@ -394,7 +396,7 @@ function Player({
           })}
         </div>
 
-        {sel && <WordCard sel={sel} saved={saved} onSave={onSave} />}
+        {sel && <WordCard sel={sel} saved={saved} onSave={onSave} onRetry={onRetryWord} />}
 
         {saved.length > 0 && (
           <div style={{ marginTop: 18 }}>
@@ -413,9 +415,9 @@ function Player({
   );
 }
 
-export default function ListeningView() {
+export default function ListeningView({ userLevel }: { userLevel: Level }) {
   const [url, setUrl] = useState("");
-  const [level, setLevel] = useState("B2");
+  const [level, setLevel] = useState<Level>(userLevel);
   const [source, setSource] = useState<string | null>("podcast");
   const [session, setSession] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -427,6 +429,7 @@ export default function ListeningView() {
   const [saved, setSaved] = useState<string[]>([]);
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [thinking, setThinking] = useState(false);
+  const [tutorError, setTutorError] = useState<string | null>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [lines, setLines] = useState<Line[]>(SAMPLE_LINES);
@@ -569,6 +572,7 @@ export default function ListeningView() {
     setSel(null);
     setSaved([]);
     setMessages([]);
+    setTutorError(null);
     setTime(0);
     setPlaying(false);
     quizStartedAt.current = Date.now();
@@ -582,21 +586,28 @@ export default function ListeningView() {
   async function onWord(rawTok: string, sentence: string) {
     const word = rawTok.replace(/[^A-Za-z'-]/g, "");
     if (!word) return;
-    setSel({ word, loading: true, data: null });
-    const data = await lookupWord(word, sentence);
-    setSel((s) => (s && s.word === word ? { word, loading: false, data } : s));
+    await lookUp(word, sentence);
+  }
+
+  async function lookUp(word: string, sentence: string) {
+    setSel({ word, sentence, loading: true, data: null });
+    const res = await lookupWord(word, sentence);
+    setSel((s) =>
+      s && s.loading && s.word === word && s.sentence === sentence
+        ? { ...s, loading: false, ...(res.ok ? { data: res.data } : { error: res.error }) }
+        : s,
+    );
   }
 
   function saveWord(w: string) {
+    if (sel?.word !== w || !sel.data) return;
     setSaved((arr) => (arr.some((x) => x.toLowerCase() === w.toLowerCase()) ? arr : [...arr, w]));
-    if (sel?.word === w && sel.data?.definition) {
-      void addWord({
-        word: w,
-        pos: normalizePos(sel.data.pos),
-        definition: sel.data.definition,
-        status: "new",
-      });
-    }
+    void addWord({
+      word: w,
+      pos: normalizePos(sel.data.pos),
+      definition: sel.data.definition,
+      status: "new",
+    });
   }
 
   function answer(qi: number, oi: number) {
@@ -607,10 +618,25 @@ export default function ListeningView() {
     const base = messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
     const next: TutorMessage[] = [...base, { role: "user", text }];
     setMessages(next);
+    await requestTutor(next, text);
+  }
+
+  async function requestTutor(history: TutorMessage[], question: string) {
+    setTutorError(null);
     setThinking(true);
-    const reply = await askTutor(transcriptText, next, text);
+    const reply = await askTutor(transcriptText, history, question, level);
     setThinking(false);
-    setMessages((m) => [...m, { role: "tutor", text: reply }]);
+    if (!reply.ok) {
+      setTutorError(reply.error);
+      return;
+    }
+    // Skip the reply if a new session replaced this conversation meanwhile.
+    setMessages((m) => (m === history ? [...m, { role: "tutor", text: reply.data }] : m));
+  }
+
+  function retryTutor() {
+    const last = messages.at(-1);
+    if (last?.role === "user") void requestTutor(messages, last.text);
   }
 
   return (
@@ -645,10 +671,10 @@ export default function ListeningView() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: 22, alignItems: "start" }}>
             <div onClick={(e) => e.stopPropagation()}>
-              <Player level={level} source={source} title={title} lines={lines} dur={dur} time={time} playing={playing} hasVideo={!!videoId} videoHostRef={yt.hostRef} onToggle={togglePlay} onSeek={seekTo} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} />
+              <Player level={level} source={source} title={title} lines={lines} dur={dur} time={time} playing={playing} hasVideo={!!videoId} videoHostRef={yt.hostRef} onToggle={togglePlay} onSeek={seekTo} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} onRetryWord={() => sel && void lookUp(sel.word, sel.sentence)} />
             </div>
             <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
-            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} total={total} />
+            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} error={messages.at(-1)?.role === "user" ? tutorError : null} onRetry={retryTutor} total={total} />
           </div>
         </div>
       )}

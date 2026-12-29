@@ -18,7 +18,8 @@ export default function SettingsForm({ initialLevel }: { initialLevel: Level }) 
       <div>
         <div className="mb-1 text-[14px] text-text">Proficiency level</div>
         <div className="mb-3 text-[12px] text-text3">
-          Sets which topics you see in Writing and Speaking.
+          Sets your topics in Writing and Speaking, and your starting level in Reading and
+          Listening.
         </div>
         <div className="grid grid-cols-5 gap-[6px]">
           {LEVELS.map((l) => (

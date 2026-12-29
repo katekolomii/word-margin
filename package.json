@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test lib/planner.test.mjs",
+    "test:unit": "node --test lib/planner.test.mjs lib/skills/quiz.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:local": "PLAYWRIGHT_BASE_URL=http://localhost:3000 playwright test"
   },

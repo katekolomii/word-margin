@@ -15,10 +15,6 @@ const MAX_TOKENS: Record<AiTask, number> = {
   writing: 1500,
 };
 
-export function isAiTask(value: unknown): value is AiTask {
-  return value === "lookup" || value === "tutor" || value === "quiz" || value === "writing";
-}
-
 export function maxTokensForTask(task: AiTask): number {
   return MAX_TOKENS[task];
 }
@@ -40,5 +36,11 @@ export function anthropicModelForTask(_task: AiTask): string {
   return ANTHROPIC_MODEL;
 }
 
+/** Shown when the AI provider itself is rate limiting us. */
+export const AI_BUSY_MESSAGE =
+  "The AI service is busy right now. Please try again in a few minutes.";
+
 export const AI_DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 50);
+/** Spoken answers sent for transcription, per learner per day. */
+export const SPEAKING_DAILY_LIMIT = Number(process.env.SPEAKING_DAILY_LIMIT || 30);
 export const TRANSCRIPT_DAILY_LIMIT = Number(process.env.TRANSCRIPT_DAILY_LIMIT || 20);

@@ -191,7 +191,9 @@ export default function SpeakingView({ userLevel }: { userLevel: Level }) {
       if (!res.ok || !text) {
         setError(
           data?.error ??
-            "Couldn't hear that clearly — please record again and speak up.",
+            (res.status === 413
+              ? "That recording is too long. Please record a shorter answer."
+              : "Couldn't hear that clearly — please record again and speak up."),
         );
         setPhase("idle");
         return;

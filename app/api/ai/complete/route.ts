@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import {
+  AI_BUSY_MESSAGE,
   anthropicModelForTask,
   groqModelForTask,
   groqReasoningOptions,
-  isAiTask,
   maxTokensForTask,
   type AiTask,
 } from "@/lib/ai/config";
+import { AI_LIMITS } from "@/lib/ai/limits";
+import { buildAiJob } from "@/lib/ai/requests";
 import { getCachedAiResponse, setCachedQuizResponse } from "@/lib/ai/response-cache";
 import { getUser } from "@/lib/firebase/auth";
 import { isFirebaseConfigured } from "@/lib/firebase/admin";
 import { checkAiRateLimit } from "@/lib/rate-limit";
+import { parseQuiz } from "@/lib/skills/quiz";
 
 /**
  * Server-side AI completion for the skill screens. Auth-gated; the uid is never
@@ -20,11 +23,18 @@ import { checkAiRateLimit } from "@/lib/rate-limit";
  *   2. ANTHROPIC_API_KEY → Claude
  *   3. neither          → 503, and the client screens say AI is not configured.
  *
- * Optional `task` routes cheap calls (lookup, tutor) to a smaller Groq model and
- * caps output tokens per task. Optional `cacheKey` returns a cached quiz response
- * when the same passage/level was generated recently.
+ * The body holds only a task and its inputs; `buildAiJob` checks them and writes
+ * the prompt. The task picks the model and output cap, and a quiz for the same
+ * passage and level is served from a shared cache.
  */
-const DEFAULT_TASK: AiTask = "quiz";
+
+class ProviderError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
 
 async function completeWithGroq(
   apiKey: string,
@@ -48,7 +58,7 @@ async function completeWithGroq(
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new Error(`Groq request failed (${res.status}): ${detail.slice(0, 200)}`);
+    throw new ProviderError(res.status, `Groq request failed (${res.status}): ${detail.slice(0, 200)}`);
   }
   const data = await res.json();
   const choice = data?.choices?.[0];
@@ -89,19 +99,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "AI is not configured." }, { status: 503 });
   }
 
-  let body: { prompt?: unknown; task?: unknown; cacheKey?: unknown };
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { prompt, task: rawTask, cacheKey } = body;
-  if (typeof prompt !== "string" || !prompt.trim()) {
-    return NextResponse.json({ error: "Invalid prompt" }, { status: 400 });
+  const built = buildAiJob(body);
+  if (!built.ok) {
+    return NextResponse.json({ error: built.error }, { status: built.status });
   }
-
-  const task: AiTask = isAiTask(rawTask) ? rawTask : DEFAULT_TASK;
+  const { task, prompt, quiz } = built.job;
 
   if (user) {
     const limit = await checkAiRateLimit(user.uid);
@@ -110,8 +119,8 @@ export async function POST(request: Request) {
     }
   }
 
-  if (typeof cacheKey === "string" && cacheKey.startsWith("quiz:")) {
-    const cached = await getCachedAiResponse(cacheKey);
+  if (quiz) {
+    const cached = await getCachedAiResponse(quiz.cacheKey);
     if (cached) return NextResponse.json({ text: cached, cached: true });
   }
 
@@ -120,13 +129,18 @@ export async function POST(request: Request) {
       ? await completeWithGroq(groqKey, prompt, task)
       : await completeWithAnthropic(anthropicKey!, prompt, task);
 
-    if (typeof cacheKey === "string" && cacheKey.startsWith("quiz:") && text) {
-      await setCachedQuizResponse(cacheKey, text);
+    // Only share quizzes that work, so a bad reply isn't repeated all day.
+    if (quiz && parseQuiz(text, quiz.level, AI_LIMITS.quizQuestions).kind === "questions") {
+      await setCachedQuizResponse(quiz.cacheKey, text);
     }
 
     return NextResponse.json({ text });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "AI request failed";
-    return NextResponse.json({ error: msg }, { status: 502 });
+    // Provider details can reveal our setup: keep them in the server log.
+    console.error("AI request failed", e);
+    const status = (e as { status?: unknown } | null)?.status;
+    return status === 429
+      ? NextResponse.json({ error: AI_BUSY_MESSAGE }, { status: 429 })
+      : NextResponse.json({ error: "The AI request failed. Please try again." }, { status: 502 });
   }
 }

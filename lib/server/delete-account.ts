@@ -22,6 +22,7 @@ function documentPaths(uid: string): string[] {
   return [
     `rate_limits/${uid}_ai`,
     `rate_limits/${uid}_transcript`,
+    `rate_limits/${uid}_speaking`,
     `vocab_categories/${uid}`,
     `learning_stats/${uid}`,
     `profiles/${uid}`,

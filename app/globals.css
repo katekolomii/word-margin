@@ -402,6 +402,73 @@ body {
   }
 }
 
+/* ── FLASHCARD ── (components/flashcards/Flashcard.tsx)
+   A burgundy cover over a white page. It opens like a page, on its left edge.
+   Both share one grid cell, so the card is as tall as its longer side. */
+.flashcard {
+  display: grid;
+  min-height: 280px;
+  perspective: 1600px;
+}
+.flashcard > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 20px 28px 48px;
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.flashcard > *::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 28px;
+  width: 2px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.flashcard-page {
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.flashcard-page::before {
+  color: var(--rose);
+}
+/* It gets the focus when the card opens. It isn't a control. */
+.flashcard-page:focus-visible {
+  outline: none !important;
+}
+.flashcard-cover {
+  z-index: 1;
+  background: var(--rose);
+  color: #fff;
+  cursor: pointer;
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+}
+.flashcard-cover[data-turned] {
+  transition: transform 0.42s cubic-bezier(0.3, 0, 0.1, 1);
+}
+/* Hidden once it has turned away. Turning back shows it at once, so it can take the focus. */
+.flashcard-cover[data-open] {
+  transform: rotateY(-104deg);
+  visibility: hidden;
+  transition:
+    transform 0.42s cubic-bezier(0.3, 0, 0.1, 1),
+    visibility 0.42s;
+}
+@media (min-width: 640px) {
+  .flashcard > * {
+    padding: 32px 40px 32px 88px;
+  }
+  .flashcard > *::before {
+    left: 52px;
+  }
+}
+
 /* ── NOTEBOOK PAGE ── (components/ui/AuthPage.tsx)
    Still dots around a white page with a margin rule. */
 .dot-page {

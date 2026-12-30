@@ -16,17 +16,17 @@ export const STUDY_MODES: {
   {
     id: "classic",
     title: "Classic",
-    description: "See the word, flip for the definition. Mark known or still learning.",
+    description: "See the word and remember its meaning. Then say if you know it.",
   },
   {
     id: "reverse",
     title: "Reverse",
-    description: "See the definition, recall the word. Builds active recall.",
+    description: "See the meaning and remember the word.",
   },
   {
     id: "anki",
     title: "Anki",
-    description: "Spaced repetition with Again / Hard / Good / Easy — cards reschedule automatically.",
+    description: "Rate each card: Again, Hard, Good or Easy. Your answer decides when you see it next.",
   },
 ];
 
@@ -55,8 +55,4 @@ export function buildAnkiDeck(words: VocabWord[], now = Date.now()): QueueItem[]
   }
 
   return [...due, ...fresh.slice(0, MAX_NEW_PER_ANKI_SESSION)];
-}
-
-export function countDueAnki(words: VocabWord[], now = Date.now()): number {
-  return buildAnkiDeck(words, now).length;
 }

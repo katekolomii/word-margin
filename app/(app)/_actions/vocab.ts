@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
+import { LEARNING_LANGUAGE } from "@/lib/languages";
 import type { VocabStatus, VocabSrs } from "@/lib/vocab";
 import { defaultSrs, srsToStatus } from "@/lib/flashcards/srs";
 
@@ -15,7 +16,20 @@ export type NewWord = {
   definition: string;
   status: VocabStatus;
   tags?: string[];
+  /** Pronunciation, for example "/ˈkænəpi/". */
+  phonetic?: string;
+  /** A short sentence that uses the word. */
+  example?: string;
 };
+
+const MAX_PHONETIC = 80;
+const MAX_EXAMPLE = 300;
+
+/** Optional text to store. An empty field is left out, and so is one that is too long: half a sentence is no example. */
+function optionalField(name: "phonetic" | "example", value: unknown, max: number) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text && text.length <= max ? { [name]: text } : {};
+}
 
 /** Trim, de-dupe, drop empties, and cap length so tags stay tidy. */
 function cleanTags(tags: string[] | undefined): string[] {
@@ -57,6 +71,9 @@ export async function addWord(input: NewWord): Promise<ActionResult & { id?: str
       status: input.status,
       level: "B2",
       tags: cleanTags(input.tags),
+      language: LEARNING_LANGUAGE,
+      ...optionalField("phonetic", input.phonetic, MAX_PHONETIC),
+      ...optionalField("example", input.example, MAX_EXAMPLE),
       createdAt: new Date().toISOString(),
       srs: defaultSrs(),
     });

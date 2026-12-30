@@ -152,6 +152,8 @@ export function useStudy(skill: "reading" | "listening", savedWords: SavedWordMa
       word,
       pos: normalizePos(data.pos),
       definition: data.definition,
+      phonetic: data.phonetic,
+      example: data.example,
       status: "new",
     }).catch(() => ({ ok: false }));
     if (res.ok) {

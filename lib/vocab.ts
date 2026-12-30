@@ -1,5 +1,6 @@
 import { adminDb } from "@/lib/firebase/admin";
 import { requireUser } from "@/lib/firebase/auth";
+import { DEFAULT_LANGUAGE } from "@/lib/languages";
 
 export type VocabStatus = "mastered" | "new" | "reviewing";
 
@@ -26,6 +27,12 @@ export type VocabWord = {
   level: string;
   /** User-defined categories used for filtering in the vocabulary browser. */
   tags: string[];
+  /** Short language code, such as "en". */
+  language: string;
+  /** Empty when it wasn't saved with the word. */
+  phonetic: string;
+  /** Empty when it wasn't saved with the word. */
+  example: string;
   srs?: VocabSrs;
 };
 
@@ -50,6 +57,9 @@ type VocabDoc = {
   status: VocabStatus;
   level: string;
   tags?: string[];
+  language?: string;
+  phonetic?: string;
+  example?: string;
   srs?: VocabSrs;
 };
 
@@ -91,6 +101,9 @@ export async function getVocabWords(): Promise<VocabResult> {
         status: r.status,
         level: r.level,
         tags: Array.isArray(r.tags) ? r.tags : [],
+        language: r.language || DEFAULT_LANGUAGE,
+        phonetic: r.phonetic ?? "",
+        example: r.example ?? "",
         srs: mapSrs(r.srs),
       };
     });

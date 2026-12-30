@@ -110,6 +110,7 @@ The accent covers a few percent of a screen. Six planner sections do not get six
 | `WordMark` | `components/ui/WordMark.tsx` | Saved words |
 | `MarginLayout`, `MarginNote` | `components/ui/MarginLayout.tsx` | Text with a margin |
 | `LookupText`, `WordCard` | `components/skills/` | A text whose words open a note. One Tab stop, arrow keys inside |
+| `Flashcard` | `components/flashcards/Flashcard.tsx` | Review. A burgundy cover that opens like a page. What it hides can't be read or focused until it opens |
 | `BlankNotebook` | `components/ui/BlankNotebook.tsx` | Empty screens. Keep the drawing and its license together, unedited |
 | `Logo` | `components/ui/Logo.tsx` | The name with a margin rule, 24px. Reads its text from `lib/brand.ts` |
 | `Icon` | `components/skills/Icon.tsx` | One line set, 18px (14–16 inside small controls), stroke 1.5, text color |
@@ -135,4 +136,4 @@ Empty screen: the blank notebook, one sentence and one burgundy button.
 
 Color and opacity changes, 150–200ms, one curve (`--ease`). No entrance animation on load. Reduced motion is handled globally.
 The word line is drawn with `clip-path` in 320ms, only when the learner changes the stage.
-A page turns in 420ms (`PageTurn`), only from adding a text to studying it and from the email to the password.
+A page turns in 420ms, only from adding a text to studying it, from the email to the password (`PageTurn`), and when a flashcard opens (`Flashcard`). A new flashcard appears closed, without a turn.

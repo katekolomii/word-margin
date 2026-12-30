@@ -1,14 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   checkPasswordResetCode,
   resetPasswordFromCode,
   type AuthState,
 } from "../_actions/auth";
-import { Logo } from "@/components/ui/Logo";
+import { Button, ButtonLink } from "@/components/skills/Button";
+import { AuthMessage, AuthPage, NotebookPage, PillField } from "@/components/ui/AuthPage";
+import { SignInLink } from "./ForgotPasswordForm";
 
 export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -51,82 +52,49 @@ export default function ResetPasswordForm() {
   }, [oobCode, invalidLinkError]);
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-bg px-6">
-      <div className="relative z-10 flex w-full max-w-[440px] flex-col items-center text-center">
-        <Link
-          href="/"
-          className="absolute -top-24"
-        >
-          <Logo />
-        </Link>
-
-        <h1 className="font-serif font-semibold text-[40px] leading-[1.05] tracking-[-.02em] text-text sm:text-[52px]">
-          Choose a new password
-        </h1>
-        <p className="mt-3 text-[17px] text-text2">
-          {email
-            ? `Set a new password for ${email}.`
-            : "Enter a new password for your account."}
-        </p>
-
+    <AuthPage>
+      <NotebookPage
+        title="Choose a new password"
+        intro={email ? `Set a new password for ${email}.` : "Enter a new password for your account."}
+      >
         {checking && !invalidLinkError ? (
-          <p className="mt-8 text-[14px] text-text3">Checking your reset link…</p>
+          <p className="text-base text-text2">Checking your reset link…</p>
         ) : linkError ? (
-          <div className="mt-8 flex w-full flex-col gap-4">
-            <div className="rounded-md border border-error-border bg-error-dim px-4 py-2 text-[12px] text-error">
-              {linkError}
-            </div>
-            <Link
-              href="/forgot-password"
-              className="text-[13px] text-violet hover:underline"
-            >
-              Request a new reset link
-            </Link>
+          <div className="flex flex-col items-start gap-4">
+            <AuthMessage error={linkError} />
+            <ButtonLink href="/forgot-password">Request a new link</ButtonLink>
           </div>
         ) : (
-          <form action={formAction} className="mt-8 flex w-full flex-col gap-3">
+          <form action={formAction} className="flex flex-col gap-4">
             <input type="hidden" name="oobCode" value={oobCode} />
-            <input
+            <PillField
+              id="password"
+              label="New password"
               name="password"
               type="password"
               placeholder="New password"
               autoComplete="new-password"
               required
               minLength={6}
-              className="w-full rounded-md border border-field bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
             />
-            <input
+            <PillField
+              id="confirm"
+              label="Confirm new password"
               name="confirm"
               type="password"
               placeholder="Confirm new password"
               autoComplete="new-password"
               required
               minLength={6}
-              className="w-full rounded-md border border-field bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
             />
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-md bg-violet px-5 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
+            <Button type="submit" className="self-start" disabled={pending}>
               {pending ? "Updating password…" : "Update password"}
-            </button>
-
-            {state?.error && (
-              <div className="rounded-md border border-error-border bg-error-dim px-4 py-2 text-[12px] text-error">
-                {state.error}
-              </div>
-            )}
+            </Button>
+            <AuthMessage error={state?.error} />
           </form>
         )}
-
-        <div className="mt-6 text-[13px] text-text3">
-          Remembered it?{" "}
-          <Link href="/login" className="text-violet hover:underline">
-            Sign in
-          </Link>
-        </div>
-      </div>
-    </div>
+        <SignInLink />
+      </NotebookPage>
+    </AuthPage>
   );
 }

@@ -1,109 +1,43 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
+import { useActionState } from "react";
+import { AuthMessage, AuthPage, NotebookPage, PillField } from "@/components/ui/AuthPage";
 import { requestPasswordReset, type AuthState } from "../_actions/auth";
-import { Logo } from "@/components/ui/Logo";
 
 export default function ForgotPasswordForm() {
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(
-    requestPasswordReset,
-    null,
-  );
+  const [state, formAction, pending] = useActionState<AuthState, FormData>(requestPasswordReset, null);
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-bg px-6">
-      <div className="relative z-10 flex w-full max-w-[440px] flex-col items-center text-center">
-        <Link
-          href="/"
-          className="absolute -top-24"
-        >
-          <Logo />
-        </Link>
-
-        <h1 className="font-serif font-semibold text-[40px] leading-[1.05] tracking-[-.02em] text-text sm:text-[52px]">
-          Reset your password
-        </h1>
-        <p className="mt-3 text-[17px] text-text2">
-          Enter your email and we&apos;ll send you a reset link.
-        </p>
-
-        <form action={formAction} className="mt-8 flex w-full flex-col gap-3">
-          <div className="relative">
-            <input
-              name="email"
-              type="email"
-              placeholder="you@email.com"
-              autoComplete="email"
-              required
-              className="w-full rounded-md border border-field bg-bg2 px-5 py-3 pr-14 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
-            />
-            <button
-              type="submit"
-              disabled={pending}
-              aria-label="Send reset link"
-              className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-md bg-violet text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
-            >
-              {pending ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="h-4 w-4 animate-spin"
-                  aria-hidden
-                >
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="9"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    opacity="0.25"
-                  />
-                  <path
-                    d="M21 12a9 9 0 0 0-9-9"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="h-4 w-4"
-                  aria-hidden
-                >
-                  <path
-                    d="M5 12h14M13 6l6 6-6 6"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
-            </button>
-          </div>
-
-          {state?.error && (
-            <div className="rounded-md border border-error-border bg-error-dim px-4 py-2 text-[12px] text-error">
-              {state.error}
-            </div>
-          )}
-          {state?.message && (
-            <div className="rounded-md border-[.5px] border-border2 bg-violet-dim px-4 py-2 text-[12px] text-violet">
-              {state.message}
-            </div>
-          )}
+    <AuthPage>
+      <NotebookPage title="Reset your password" intro="Enter your email and we will send you a reset link.">
+        <form action={formAction} className="flex flex-col gap-4">
+          <PillField
+            id="email"
+            label="Email"
+            name="email"
+            type="email"
+            placeholder="you@email.com"
+            autoComplete="email"
+            required
+            submit="Send reset link"
+            pending={pending}
+          />
+          <AuthMessage error={state?.error} message={state?.message} />
         </form>
+        <SignInLink />
+      </NotebookPage>
+    </AuthPage>
+  );
+}
 
-        <div className="mt-6 text-[13px] text-text3">
-          Remembered it?{" "}
-          <Link href="/login" className="text-violet hover:underline">
-            Sign in
-          </Link>
-        </div>
-      </div>
-    </div>
+export function SignInLink() {
+  return (
+    <p className="mt-5 text-sm text-text2">
+      Remembered it?{" "}
+      <Link href="/login" className="rounded-sm font-bold text-rose hover:text-indigo">
+        Sign in
+      </Link>
+    </p>
   );
 }

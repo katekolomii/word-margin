@@ -34,11 +34,13 @@ export function WordMark({
   const text = useRef<HTMLSpanElement>(null);
   const [wraps, setWraps] = useState(false);
   const [shown, setShown] = useState(stage);
-  const [changed, setChanged] = useState(false);
+  // On only while the line is being drawn, so it isn't drawn again when a hidden
+  // step of the page is shown.
+  const [drawing, setDrawing] = useState(draw);
 
   if (shown !== stage) {
     setShown(stage);
-    setChanged(true);
+    setDrawing(true);
   }
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export function WordMark({
       className="word-mark"
       data-stage={stage}
       data-wraps={wraps || undefined}
-      data-draw={draw || changed || undefined}
+      data-draw={drawing || undefined}
+      onAnimationEnd={() => setDrawing(false)}
     >
       <span ref={text} className="word-mark-text">
         {children}

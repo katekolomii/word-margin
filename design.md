@@ -55,21 +55,26 @@ The accent covers a few percent of a screen. Six planner sections do not get six
 | Main figure | Lato, tabular | 32 / 32, phone 24 / 32 | 400 |
 | Body, fields | Lato | 16 / 24 | 400 |
 | Interface, buttons, labels | Lato | 14 / 20 | 400, 700 for buttons and the active item |
-| Caption | Lato | 12 / 16 | 400 |
+| Caption | Lato | 13 / 18 | 400 |
 
 - Titles use Playfair 600. The 400 weight stays loaded only until the last sections with small serif text are redone.
 - The part of speech is in italics (Literata) and stands apart from the definition.
-- 12px is the minimum. Lato is loaded in 400 and 700 only; 500 and 600 don't exist in it.
+- 13px is the minimum (`text-xs`). Lato is loaded in 400 and 700 only; 500 and 600 don't exist in it.
 - Sentence case, no wide tracking, no uppercase labels, no italic for emphasis. Titles are one color.
 - Tailwind: `font-serif` (Playfair), `font-reading` (Literata), `font-sans` (Lato), sizes `text-xs`, `sm`, `base`, `lg`, `xl`.
 
 ## Spacing and shape
 
 - 4px grid: 4, 8, 12, 16, 20, 24, 32, 40, 48.
-- Page: `PageShell`, 1120px wide, 16px side padding on phones, 24 from 640px, 48 from 1024px. The app shell already keeps 112px free for the navigation; don't add more bottom padding.
+- Page: `PageShell`, 1120px wide, 16px side padding on phones, 24 from 640px, 40 from 1024px. The app shell keeps room for the menu; don't add bottom padding.
+- Reading and Listening share `Study` and `useStudy`: one step at a time (add, read or listen, quiz, tutor). Learners can reopen any step they have reached. After step 1 the form becomes one line with "Change".
+- Text (560 to 680px) and margin (280px) are centered together. Use `MarginLayout`; put a `MarginNote` straight after the line it explains. Without room for 560px of text, the note opens under that line.
+- The margin holds word meanings. Leave it empty when there is nothing to explain.
+- Menu: one floating, fully rounded bar at the bottom, on every screen size: Home, Skills, Practice, Profile. Only the current page is pink. The last three open a list above their own button, and an open list's button has a thin outline. `--nav-clearance` keeps the end of every page and focused controls clear of the bar. This replaces the side menu in BRAND.md.
 - Card padding 20 on phones, 24 above. 16 between cards, 40 between sections.
-- Radius: 4 everywhere. Full circles only for step numbers, the record button and progress bars.
-- Prefer space and thin lines to cards. A card is a thin line without a shadow. Only things floating over the page (navigation, menus, dialogs) use `shadow-float`.
+- Radius: 4 for boxes, fields and pop-up lists. Buttons, choices, the menu bar, the login bar and login fields are fully rounded.
+- The Dashboard keeps its first design: 900px wide, folders with a cut tab (`Folder`) and four tilted photos (`.snapshot`). Tabs and tilt stay on the Dashboard. Elsewhere, prefer space and thin lines. A box is a thin line without a shadow; only photos and things floating over the page (navigation, menus, dialogs) have one.
+- Login, signup and password pages use `AuthPage`: still dots around a `NotebookPage`, and fully rounded fields (`PillField`).
 - Multi-column layouts stack below 1024px, in reading order. Nothing scrolls sideways.
 
 ## The word line
@@ -88,9 +93,9 @@ The accent covers a few percent of a screen. Six planner sections do not get six
 - Text keeps its own color. The line is burgundy and sits below the letters.
 - Always show the stage as text near the word too.
 - Links are the reverse: burgundy text, bold, no underline. So a line always means "saved word" and burgundy text always means "goes somewhere".
-- Only saved words get a line. Words the app merely suggests get a `bg3` background, no line.
+- Only saved words get a line. The app doesn't suggest words.
 - Pass `labelled` when the stage is written beside the word, so it isn't read twice.
-- Stages come from the data: new, reviewing, mastered. Mastered needs a 21-day interval and three repetitions.
+- Stages come from the data: new, reviewing, mastered. "Mark as reviewing" in a word's note moves a new word on.
 
 ## Components
 
@@ -101,8 +106,11 @@ The accent covers a few percent of a screen. Six planner sections do not get six
 | `ChoiceGroup` | `components/ui/ChoiceGroup.tsx` | Level, genre, week/month, filters |
 | `Notice`, `AiError` | `components/ui/Notice.tsx`, `components/skills/AiError.tsx` | Every inline message |
 | `ProgressBar` | `components/ui/ProgressBar.tsx` | Print the figure next to it |
-| `Stepper` | `components/skills/Stepper.tsx` | Skill screens. It carries the numbering |
+| `Stepper` | `components/skills/Stepper.tsx` | Skill screens. It carries the numbering; titles don't repeat it |
 | `WordMark` | `components/ui/WordMark.tsx` | Saved words |
+| `MarginLayout`, `MarginNote` | `components/ui/MarginLayout.tsx` | Text with a margin |
+| `LookupText`, `WordCard` | `components/skills/` | A text whose words open a note. One Tab stop, arrow keys inside |
+| `BlankNotebook` | `components/ui/BlankNotebook.tsx` | Empty screens. Keep the drawing and its license together, unedited |
 | `Logo` | `components/ui/Logo.tsx` | The name with a margin rule, 24px. Reads its text from `lib/brand.ts` |
 | `Icon` | `components/skills/Icon.tsx` | One line set, 18px (14–16 inside small controls), stroke 1.5, text color |
 
@@ -112,7 +120,7 @@ Card: `rounded-xl border border-border2 bg-bg2`.
 
 Field: visible label above, `bg2`, 1px `field` border, at least 44px high, 16px text on phones. The error sits under the field and is tied to it with `aria-describedby`.
 
-Empty state: one line that says what is missing, one that says how to fill it, one button.
+Empty screen: the blank notebook, one sentence and one burgundy button.
 
 ## Accessibility
 
@@ -126,4 +134,5 @@ Empty state: one line that says what is missing, one that says how to fill it, o
 ## Motion
 
 Color and opacity changes, 150–200ms, one curve (`--ease`). No entrance animation on load. Reduced motion is handled globally.
-The word line is the one drawn motion: revealed with `clip-path` in 320ms, only when the learner changes the stage.
+The word line is drawn with `clip-path` in 320ms, only when the learner changes the stage.
+A page turns in 420ms (`PageTurn`), only from adding a text to studying it and from the email to the password.

@@ -1,31 +1,23 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/skills/Button";
+import { AuthPage, NotebookPage } from "@/components/ui/AuthPage";
 
 export const metadata = { title: "Account deleted" };
 
 /** Where account deletion ends. Under /login so signed-out visitors can open it. */
 export default function AccountDeletedPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-bg px-6 text-center">
-      <h1 className="font-serif font-semibold text-[36px] leading-[1.1] tracking-[-.02em] text-text sm:text-[52px]">
-        Your account is <em className="italic text-rose">deleted.</em>
-      </h1>
-      <p className="mt-4 max-w-[440px] text-[15px] leading-[1.6] text-text2">
-        Your sign-in and saved data have been removed, and you are signed out.
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3 text-[13px]">
-        <Link
-          href="/signup"
-          className="rounded-md bg-violet px-4 py-[10px] font-medium text-white transition-opacity duration-150 hover:opacity-90"
-        >
-          Create a new account
-        </Link>
-        <Link
-          href="/login"
-          className="rounded-md border-[.5px] border-border px-4 py-[10px] text-text2 transition-colors duration-150 hover:text-text"
-        >
-          Sign in
-        </Link>
-      </div>
-    </main>
+    <AuthPage>
+      <NotebookPage
+        title="Your account is deleted"
+        intro="Your sign-in and saved data have been removed, and you are signed out."
+      >
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/signup">Create a new account</ButtonLink>
+          <ButtonLink href="/login" variant="outline">
+            Sign in
+          </ButtonLink>
+        </div>
+      </NotebookPage>
+    </AuthPage>
   );
 }

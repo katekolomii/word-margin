@@ -33,8 +33,8 @@ function cleanTags(tags: string[] | undefined): string[] {
   return out.slice(0, 12);
 }
 
-/** Insert a new saved word for the signed-in user. */
-export async function addWord(input: NewWord): Promise<ActionResult> {
+/** Insert a new saved word for the signed-in user. Returns its id. */
+export async function addWord(input: NewWord): Promise<ActionResult & { id?: string }> {
   if (!isFirebaseConfigured()) {
     return { ok: false, error: "Connect Firebase to save words." };
   }
@@ -49,7 +49,7 @@ export async function addWord(input: NewWord): Promise<ActionResult> {
   }
 
   try {
-    await adminDb().collection("vocab_words").add({
+    const ref = await adminDb().collection("vocab_words").add({
       userId: user.uid,
       word,
       pos,
@@ -63,7 +63,7 @@ export async function addWord(input: NewWord): Promise<ActionResult> {
     revalidatePath("/");
     revalidatePath("/words");
     revalidatePath("/review");
-    return { ok: true };
+    return { ok: true, id: ref.id };
   } catch {
     return { ok: false, error: "Could not save word." };
   }
@@ -91,6 +91,30 @@ export async function setWordStatus(
     revalidatePath("/words");
     revalidatePath("/review");
     return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not update word." };
+  }
+}
+
+/** Move a new word to "reviewing". A word past that stage keeps its stage. */
+export async function markWordReviewing(id: string): Promise<ActionResult & { status?: VocabStatus }> {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, error: "Connect Firebase to update words." };
+  }
+  const user = await getUser();
+  if (!user) return { ok: false, error: "You must be signed in to update words." };
+
+  try {
+    const ref = adminDb().collection("vocab_words").doc(id);
+    const snap = await ref.get();
+    const data = snap.data();
+    if (!data || data.userId !== user.uid) return { ok: false, error: "Word not found." };
+    if (data.status !== "new") return { ok: true, status: data.status };
+    await ref.update({ status: "reviewing" });
+    revalidatePath("/");
+    revalidatePath("/words");
+    revalidatePath("/review");
+    return { ok: true, status: "reviewing" };
   } catch {
     return { ok: false, error: "Could not update word." };
   }

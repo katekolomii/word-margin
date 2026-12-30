@@ -3,6 +3,13 @@ import { requireUser } from "@/lib/firebase/auth";
 
 export type VocabStatus = "mastered" | "new" | "reviewing";
 
+/** A learner's saved words, by lowercase word. */
+export type SavedWordMap = Record<string, { id: string; status: VocabStatus }>;
+
+export function savedWordMap(words: Pick<VocabWord, "id" | "word" | "status">[]): SavedWordMap {
+  return Object.fromEntries(words.map(({ id, word, status }) => [word.toLowerCase(), { id, status }]));
+}
+
 export type VocabSrs = {
   interval: number;
   ease: number;

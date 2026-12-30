@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "@/components/skills/Icon";
 
-type Tone = "error" | "success" | "warning";
+type Tone = "error" | "success" | "warning" | "info";
 
 const TONES: Record<Tone, { className: string; icon: "info" | "check" }> = {
   error: { className: "border-error-border bg-error-dim text-error", icon: "info" },
   success: { className: "border-green-border bg-green-dim text-green", icon: "check" },
+  info: { className: "border-border bg-rose-dim text-text", icon: "info" },
   warning: { className: "border-amber-border bg-amber-dim text-amber", icon: "info" },
 };
 

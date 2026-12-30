@@ -1,25 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { recordSession } from "@/app/(app)/_actions/progress";
-import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
-import { Icon } from "@/components/skills/Icon";
 import { Button } from "@/components/skills/Button";
-import { Stepper, type Step } from "@/components/skills/Stepper";
-import { WordCard } from "@/components/skills/WordCard";
-import { QuizPanel } from "@/components/skills/Quiz";
-import { Tutor } from "@/components/skills/Tutor";
-import {
-  lookupWord,
-  makeQuiz,
-  askTutor,
-  type QuizQuestion,
-  type TutorMessage,
-  type WordSelection,
-} from "@/lib/skills/ai";
-import { normalizePos } from "@/lib/vocab-format";
-import { addWord } from "@/app/(app)/_actions/vocab";
+import { Icon } from "@/components/skills/Icon";
+import { LookupText } from "@/components/skills/LookupText";
+import { Study, studyNote } from "@/components/skills/Study";
+import { STUDY, useStudy } from "@/components/skills/useStudy";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
+import { SectionTitle } from "@/components/ui/PageHeader";
 import { LEVELS, type Level } from "@/lib/data/topics";
+import { makeQuiz } from "@/lib/skills/ai";
+import type { SavedWordMap } from "@/lib/vocab";
 
 // --- YouTube IFrame Player ---------------------------------------------------
 // Real audio for the Listening screen. We can't pull the raw stream, so we embed
@@ -136,10 +127,11 @@ function useYouTube(videoId: string | null, handlers: YTHandlers) {
 }
 
 const SOURCES = [
-  { key: "podcast", label: "Podcast", icon: "listening" as const },
-  { key: "news", label: "News", icon: "reading" as const },
-  { key: "talk", label: "Conversation", icon: "speaking" as const },
-];
+  { value: "podcast", label: "Podcast" },
+  { value: "news", label: "News" },
+  { value: "talk", label: "Conversation" },
+] as const;
+type Source = (typeof SOURCES)[number]["value"];
 
 type Line = { t: number; s: string };
 
@@ -163,273 +155,34 @@ const SAMPLE_DUR = 78;
 const SAMPLE_TITLE = "The Quiet Power of Old Forests";
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-const LABEL = {
-  fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: ".12em",
-  textTransform: "uppercase" as const,
-  color: "var(--text3)",
-  marginBottom: 12,
-};
-
-const STEPS: Step[] = [
-  { key: "add", label: "Add audio", icon: "listening" },
-  { key: "listen", label: "Listen & follow", icon: "grid" },
-  { key: "quiz", label: "Comprehension quiz", icon: "grid" },
-  { key: "tutor", label: "Tutor chat", icon: "speaking" },
+const STEPS = [
+  { key: "add", label: "Add audio" },
+  { key: "listen", label: "Listen" },
+  { key: "quiz", label: "Quiz" },
+  { key: "tutor", label: "Tutor" },
 ];
 
-function AddCard({
-  url,
-  setUrl,
-  level,
-  setLevel,
-  source,
-  setSource,
-  onGenerate,
-  generating,
+/** Room taken by the sticky controls above the transcript, and by the menu below it. */
+const COVERED_TOP = 96;
+const COVERED_BOTTOM = 106;
+
+export default function ListeningView({
+  userLevel,
+  savedWords,
 }: {
-  url: string;
-  setUrl: (s: string) => void;
-  level: Level;
-  setLevel: (s: Level) => void;
-  source: string | null;
-  setSource: (s: string | null) => void;
-  onGenerate: () => void;
-  generating: boolean;
+  userLevel: Level;
+  savedWords: SavedWordMap;
 }) {
-  return (
-    <div>
-      <div style={LABEL}>Step 1 — Add your audio</div>
-      <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "22px 24px", boxShadow: "var(--shadow-sm)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
-          <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 21, color: "var(--text)" }}>What would you like to listen to?</h2>
-          <div style={{ display: "flex", gap: 4 }}>
-            {LEVELS.map((l) => (
-              <button
-                key={l}
-                onClick={() => setLevel(l)}
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  padding: "5px 10px",
-                  borderRadius: "var(--radius-sm)",
-                  cursor: "pointer",
-                  fontFamily: "var(--font-sans)",
-                  border: ".5px solid " + (level === l ? "var(--violet-border)" : "transparent"),
-                  background: level === l ? "var(--violet-dim)" : "transparent",
-                  color: level === l ? "var(--violet)" : "var(--text3)",
-                }}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg)", border: ".5px solid var(--border2)", borderRadius: "var(--radius-lg)", padding: "12px 16px", marginBottom: 16 }}>
-          <Icon name="listening" size={18} style={{ color: "var(--text3)", flexShrink: 0 }} />
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="Paste a YouTube or podcast URL — or use the sample episode…"
-            style={{ flex: 1, border: 0, outline: 0, background: "transparent", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--text)" }}
-          />
-        </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            {SOURCES.map((g) => {
-              const on = source === g.key;
-              return (
-                <button
-                  key={g.key}
-                  onClick={() => setSource(on ? null : g.key)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontSize: 12,
-                    padding: "6px 12px",
-                    borderRadius: "var(--radius-full)",
-                    cursor: "pointer",
-                    fontFamily: "var(--font-sans)",
-                    border: ".5px solid " + (on ? "var(--violet-border)" : "var(--border)"),
-                    background: on ? "var(--violet-dim)" : "transparent",
-                    color: on ? "var(--violet)" : "var(--text2)",
-                  }}
-                >
-                  <Icon name={g.icon} size={13} /> {g.label}
-                </button>
-              );
-            })}
-          </div>
-          <Button variant="primary" onClick={onGenerate} disabled={generating}>
-            <Icon name={generating ? "clock" : "listening"} size={15} /> {generating ? "Preparing…" : "Load & transcribe"}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Player({
-  level,
-  source,
-  title,
-  lines,
-  dur,
-  time,
-  playing,
-  hasVideo,
-  videoHostRef,
-  onToggle,
-  onSeek,
-  onWord,
-  sel,
-  saved,
-  onSave,
-  onRetryWord,
-}: {
-  level: string;
-  source: string | null;
-  title: string;
-  lines: Line[];
-  dur: number;
-  time: number;
-  playing: boolean;
-  hasVideo: boolean;
-  videoHostRef: React.RefObject<HTMLDivElement | null>;
-  onToggle: () => void;
-  onSeek: (t: number) => void;
-  onWord: (tok: string, sentence: string) => void;
-  sel: WordSelection | null;
-  saved: string[];
-  onSave: (w: string) => void;
-  onRetryWord: () => void;
-}) {
-  const active = lines.reduce((acc, l, i) => (time >= l.t ? i : acc), 0);
-  const lineRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
-  useEffect(() => {
-    const el = lineRefs.current[active];
-    const box = el && (el.closest("[data-tx]") as HTMLElement | null);
-    if (el && box) {
-      const top = el.offsetTop - box.offsetTop - 60;
-      if (Math.abs(box.scrollTop - top) > 80) box.scrollTop = top;
-    }
-  }, [active]);
-
-  return (
-    <div>
-      <div style={LABEL}>Step 2 — Listen &amp; follow</div>
-      <div style={{ background: "var(--bg2)", border: ".5px solid var(--border)", borderRadius: "var(--radius-xl)", padding: "20px 22px", boxShadow: "var(--shadow-sm)" }}>
-        {hasVideo && (
-          <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: "var(--radius-lg)", overflow: "hidden", background: "#000", marginBottom: 16 }}>
-            <div ref={videoHostRef} style={{ position: "absolute", inset: 0 }} />
-          </div>
-        )}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
-          <div>
-            <div style={{ fontFamily: "var(--font-serif)", fontSize: 18, color: "var(--text)", lineHeight: 1.25 }}>{title}</div>
-            <div style={{ fontSize: 11.5, color: "var(--text3)", marginTop: 3 }}>{SOURCES.find((s) => s.key === source)?.label || "Podcast"} · {level}</div>
-          </div>
-          <span style={{ fontSize: 11, fontWeight: 600, color: "var(--violet)", background: "var(--violet-dim)", borderRadius: "var(--radius-full)", padding: "3px 10px" }}>Auto-transcribed</span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16 }}>
-          <button onClick={onToggle} style={{ width: 46, height: 46, flexShrink: 0, borderRadius: "50%", border: 0, background: "var(--violet)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}>
-            <Icon name={playing ? "x" : "chevronRight"} size={20} style={{ marginLeft: playing ? 0 : 2 }} />
-          </button>
-          <div style={{ flex: 1 }}>
-            <div
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                onSeek(((e.clientX - r.left) / r.width) * dur);
-              }}
-              style={{ height: 6, borderRadius: 3, background: "var(--border2)", cursor: "pointer", position: "relative" }}
-            >
-              <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: (time / dur) * 100 + "%", background: "var(--violet)", borderRadius: 3 }} />
-              <div style={{ position: "absolute", left: `calc(${(time / dur) * 100}% - 6px)`, top: -3, width: 12, height: 12, borderRadius: "50%", background: "var(--violet)", border: "2px solid var(--bg2)" }} />
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11, color: "var(--text3)" }}>
-              <span>{fmt(time)}</span>
-              <span>{fmt(dur)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div data-tx style={{ maxHeight: 300, overflowY: "auto", borderTop: ".5px solid var(--border2)", paddingTop: 14 }}>
-          {lines.map((l, i) => {
-            const on = i === active;
-            return (
-              <p
-                key={i}
-                ref={(el) => {
-                  lineRefs.current[i] = el;
-                }}
-                onClick={() => onSeek(l.t)}
-                style={{ display: "flex", gap: 12, padding: "6px 8px", borderRadius: "var(--radius-md)", cursor: "pointer", background: on ? "var(--violet-dim)" : "transparent", transition: "background .2s", margin: 0 }}
-              >
-                <span style={{ fontSize: 11, color: on ? "var(--violet)" : "var(--text3)", fontVariantNumeric: "tabular-nums", paddingTop: 4, flexShrink: 0, width: 30 }}>{fmt(l.t)}</span>
-                <span style={{ fontFamily: "var(--font-serif)", fontSize: 15.5, lineHeight: 1.6, color: on ? "var(--text)" : "var(--text2)" }}>
-                  {l.s.split(/(\s+)/).map((tok, k) => {
-                    if (!/[A-Za-z]/.test(tok)) return <span key={k}>{tok}</span>;
-                    const clean = tok.replace(/[^A-Za-z'-]/g, "");
-                    const isSaved = saved.some((w) => w.toLowerCase() === clean.toLowerCase());
-                    const isSel = sel && sel.word.toLowerCase() === clean.toLowerCase();
-                    return (
-                      <span
-                        key={k}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onWord(tok, l.s);
-                        }}
-                        style={{ cursor: "pointer", borderRadius: 3, color: isSel ? "var(--violet)" : isSaved ? "var(--green)" : "inherit", boxShadow: isSaved ? "inset 0 -1.5px 0 var(--green-border)" : "none", background: isSel ? "rgba(138,90,74,.16)" : "transparent" }}
-                      >
-                        {tok}
-                      </span>
-                    );
-                  })}
-                </span>
-              </p>
-            );
-          })}
-        </div>
-
-        {sel && <WordCard sel={sel} saved={saved} onSave={onSave} onRetry={onRetryWord} />}
-
-        {saved.length > 0 && (
-          <div style={{ marginTop: 18 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 10 }}>Saved from this episode</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {saved.map((w) => (
-                <span key={w} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, color: "var(--green)", background: "var(--green-dim)", border: ".5px solid var(--green-border)", borderRadius: "var(--radius-full)", padding: "4px 11px" }}>
-                  <Icon name="check" size={11} /> {w}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function ListeningView({ userLevel }: { userLevel: Level }) {
+  const study = useStudy("listening", savedWords);
+  const { words } = study;
   const [url, setUrl] = useState("");
   const [level, setLevel] = useState<Level>(userLevel);
-  const [source, setSource] = useState<string | null>("podcast");
-  const [session, setSession] = useState(false);
+  const [source, setSource] = useState<Source | null>("podcast");
+  /** What the open recording is, for the line above it. */
+  const [sourceLabel, setSourceLabel] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [openQ, setOpenQ] = useState(0);
-  const [sel, setSel] = useState<WordSelection | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [messages, setMessages] = useState<TutorMessage[]>([]);
-  const [thinking, setThinking] = useState(false);
-  const [tutorError, setTutorError] = useState<string | null>(null);
+
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [lines, setLines] = useState<Line[]>(SAMPLE_LINES);
@@ -437,18 +190,18 @@ export default function ListeningView({ userLevel }: { userLevel: Level }) {
   const [title, setTitle] = useState(SAMPLE_TITLE);
   const [videoId, setVideoId] = useState<string | null>(null);
 
-  const yt = useYouTube(videoId, {
+  const { hostRef, play, pause, seek } = useYouTube(videoId, {
     onTime: (t) => setTime(Math.min(t, dur)),
     onPlayingChange: setPlaying,
     onError: () =>
-      setError("This video can't be embedded, so there's no audio — the transcript still works."),
+      setError("This video can't be played here, so there is no sound. The transcript still works."),
   });
 
   function togglePlay() {
     if (videoId) {
       // State syncs back via the player's onStateChange.
-      if (playing) yt.pause();
-      else yt.play();
+      if (playing) pause();
+      else play();
     } else {
       setPlaying((p) => !p);
     }
@@ -457,50 +210,13 @@ export default function ListeningView({ userLevel }: { userLevel: Level }) {
   function seekTo(t: number) {
     const clamped = Math.max(0, Math.min(dur, t));
     setTime(clamped);
-    if (videoId) yt.seek(clamped);
+    if (videoId) seek(clamped);
   }
 
-  const quizStartedAt = useRef<number>(0);
-  const sessionRecorded = useRef(false);
-
-  const total = questions.length || 5;
-  const answeredAll = Object.keys(answers).length >= total && total > 0;
-
-  useEffect(() => {
-    if (answeredAll && quizStartedAt.current && !sessionRecorded.current) {
-      sessionRecorded.current = true;
-      const mins = (Date.now() - quizStartedAt.current) / 60000;
-      recordSession("listening", mins);
-    }
-  }, [answeredAll]);
-  const score = Object.entries(answers).filter(
-    ([qi, oi]) => questions[Number(qi)] && questions[Number(qi)].correct === oi,
-  ).length;
-  const tutorIntro: TutorMessage = {
-    role: "tutor",
-    text: `Nicely done — ${score}/${total} at ${level}. Want to dig into anything you heard? Ask about a phrase, the speaker's tone, or a tricky word.`,
-  };
-  const tutorMessages =
-    messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
-  const stage = !session
-    ? "add"
-    : answeredAll
-      ? "tutor"
-      : Object.keys(answers).length
-        ? "quiz"
-        : "listen";
-  const current = ["add", "listen", "quiz", "tutor"].indexOf(stage);
-  const transcriptText = lines.map((l) => l.s).join(" ");
-
-  // Auto-cross-off a planned "listening" task when the tutor (feedback) stage
-  // is reached, if one was scheduled this week.
-  const autoCompletedRef = useRef(false);
-  useEffect(() => {
-    if (stage === "tutor" && !autoCompletedRef.current) {
-      autoCompletedRef.current = true;
-      void recordSkillCompletion("listening");
-    }
-  }, [stage]);
+  function onStep(step: number) {
+    if (step !== STUDY && playing) togglePlay();
+    study.go(step);
+  }
 
   useEffect(() => {
     // The YouTube player drives time itself; only the sample needs the fake clock.
@@ -517,6 +233,22 @@ export default function ListeningView({ userLevel }: { userLevel: Level }) {
     }, 500);
     return () => clearInterval(id);
   }, [playing, dur, videoId]);
+
+  // Keep up with the voice, unless the learner has scrolled away or is reading a note.
+  const active = lines.reduce((acc, l, i) => (time >= l.t ? i : acc), 0);
+  const rows = useRef<(HTMLDivElement | null)[]>([]);
+  const lastActive = useRef(0);
+  const reading = words.sel !== null;
+  useEffect(() => {
+    const before = rows.current[lastActive.current]?.getBoundingClientRect();
+    lastActive.current = active;
+    const row = rows.current[active];
+    if (!playing || reading || !row || !before) return;
+    const bottom = window.innerHeight - COVERED_BOTTOM;
+    const { top, bottom: end } = row.getBoundingClientRect();
+    const wasInView = before.bottom > COVERED_TOP && before.top < bottom;
+    if (wasInView && (top < COVERED_TOP || end > bottom)) row.scrollIntoView({ block: "center" });
+  }, [active, playing, reading]);
 
   async function generate() {
     setGenerating(true);
@@ -560,124 +292,153 @@ export default function ListeningView({ userLevel }: { userLevel: Level }) {
       setError(result.error);
       return;
     }
-    setError(null);
     setLines(useLines);
     setDur(useDur);
     setTitle(useTitle);
     setVideoId(useVideoId);
-    setSession(true);
-    setQuestions(result.questions);
-    setAnswers({});
-    setOpenQ(0);
-    setSel(null);
-    setSaved([]);
-    setMessages([]);
-    setTutorError(null);
+    setSourceLabel(
+      url.trim() ? (SOURCES.find((s) => s.value === source)?.label ?? "Your recording") : "Sample episode",
+    );
     setTime(0);
     setPlaying(false);
-    quizStartedAt.current = Date.now();
-    sessionRecorded.current = false;
-    setTimeout(() => {
-      const el = document.getElementById("ls-lsession");
-      if (el) window.scrollTo({ top: el.offsetTop - 20, behavior: "smooth" });
-    }, 60);
+    study.start(text, level, result.questions);
   }
 
-  async function onWord(rawTok: string, sentence: string) {
-    const word = rawTok.replace(/[^A-Za-z'-]/g, "");
-    if (!word) return;
-    await lookUp(word, sentence);
-  }
-
-  async function lookUp(word: string, sentence: string) {
-    setSel({ word, sentence, loading: true, data: null });
-    const res = await lookupWord(word, sentence);
-    setSel((s) =>
-      s && s.loading && s.word === word && s.sentence === sentence
-        ? { ...s, loading: false, ...(res.ok ? { data: res.data } : { error: res.error }) }
-        : s,
-    );
-  }
-
-  function saveWord(w: string) {
-    if (sel?.word !== w || !sel.data) return;
-    setSaved((arr) => (arr.some((x) => x.toLowerCase() === w.toLowerCase()) ? arr : [...arr, w]));
-    void addWord({
-      word: w,
-      pos: normalizePos(sel.data.pos),
-      definition: sel.data.definition,
-      status: "new",
-    });
-  }
-
-  function answer(qi: number, oi: number) {
-    setAnswers((a) => ({ ...a, [qi]: oi }));
-  }
-
-  async function sendTutor(text: string) {
-    const base = messages.length > 0 ? messages : answeredAll ? [tutorIntro] : [];
-    const next: TutorMessage[] = [...base, { role: "user", text }];
-    setMessages(next);
-    await requestTutor(next, text);
-  }
-
-  async function requestTutor(history: TutorMessage[], question: string) {
-    setTutorError(null);
-    setThinking(true);
-    const reply = await askTutor(transcriptText, history, question, level);
-    setThinking(false);
-    if (!reply.ok) {
-      setTutorError(reply.error);
-      return;
-    }
-    // Skip the reply if a new session replaced this conversation meanwhile.
-    setMessages((m) => (m === history ? [...m, { role: "tutor", text: reply.data }] : m));
-  }
-
-  function retryTutor() {
-    const last = messages.at(-1);
-    if (last?.role === "user") void requestTutor(messages, last.text);
-  }
+  const form = (
+    <section aria-labelledby="add-title">
+      <SectionTitle id="add-title" step={0}>
+        What would you like to listen to?
+      </SectionTitle>
+      <input
+        type="url"
+        inputMode="url"
+        aria-labelledby="add-title"
+        aria-describedby="add-help"
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        placeholder="Paste a YouTube or podcast link"
+        className="mt-3 block min-h-12 w-full rounded-md border border-field bg-bg2 px-4 text-base text-text placeholder:text-text3"
+      />
+      <p id="add-help" className="mt-2 text-sm text-text3">
+        Leave it empty to use the sample episode.
+      </p>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-3">
+          <ChoiceGroup
+            label="Your level"
+            options={LEVELS.map((l) => ({ value: l, label: l }))}
+            value={level}
+            onChange={setLevel}
+          />
+          <ChoiceGroup
+            label="Kind of audio"
+            options={SOURCES}
+            value={source}
+            onChange={(s) => setSource(s === source ? null : s)}
+          />
+        </div>
+        <Button onClick={generate} disabled={generating}>
+          <Icon name={generating ? "clock" : "listening"} size={18} />
+          {generating ? "Preparing…" : "Start listening"}
+        </Button>
+      </div>
+    </section>
+  );
 
   return (
-    <main
-      style={{ margin: "0 auto", width: "100%", maxWidth: 1100, padding: "40px 48px 132px" }}
-      onClick={() => setSel(null)}
+    <Study
+      study={study}
+      title="Listening"
+      steps={STEPS}
+      onStep={onStep}
+      form={form}
+      source={sourceLabel}
+      error={error}
+      lastPart="last part"
     >
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Listening</div>
-      <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
-        Listen, follow, <em style={{ fontStyle: "italic", color: "var(--rose)" }}>understand.</em>
-      </h1>
-
-      <Stepper steps={STEPS} current={current} />
-      <div onClick={(e) => e.stopPropagation()}>
-        <AddCard url={url} setUrl={setUrl} level={level} setLevel={setLevel} source={source} setSource={setSource} onGenerate={generate} generating={generating} />
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, padding: "12px 16px", borderRadius: "var(--radius-lg)", border: ".5px solid var(--rose-border)", background: "var(--rose-dim)", color: "var(--rose)", fontSize: 13.5, lineHeight: 1.5 }}
-        >
-          <Icon name="x" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {session && (
-        <div id="ls-lsession" style={{ marginTop: 40 }}>
-          <div style={{ textAlign: "center", fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 24 }}>
-            Listening session in progress
+      <section aria-labelledby="listen-title">
+        <SectionTitle id="listen-title" step={1}>
+          {title}
+        </SectionTitle>
+        <p className="mt-1 text-sm text-text3">
+          {videoId ? "Automatic transcript." : "Transcript only: the sample has no sound."} Select a word to
+          see its meaning.
+        </p>
+        {videoId && (
+          <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-md bg-black">
+            <div ref={hostRef} className="absolute inset-0" />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: 22, alignItems: "start" }}>
-            <div onClick={(e) => e.stopPropagation()}>
-              <Player level={level} source={source} title={title} lines={lines} dur={dur} time={time} playing={playing} hasVideo={!!videoId} videoHostRef={yt.hostRef} onToggle={togglePlay} onSeek={seekTo} onWord={onWord} sel={sel} saved={saved} onSave={saveWord} onRetryWord={() => sel && void lookUp(sel.word, sel.sentence)} />
+        )}
+
+        <div className="sticky top-0 z-10 mt-4 flex items-center gap-4 border-b border-border2 bg-bg py-3">
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={playing ? "Pause" : "Play"}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-rose text-white transition-colors duration-150 hover:bg-indigo"
+          >
+            {playing ? (
+              <Icon name="pause" size={22} className="stroke-[3]" />
+            ) : (
+              <Icon name="play" size={22} className="fill-current" />
+            )}
+          </button>
+          <div className="min-w-0 flex-1">
+            <input
+              type="range"
+              aria-label="Position"
+              aria-valuetext={`${fmt(time)} of ${fmt(dur)}`}
+              min={0}
+              max={dur}
+              step={1}
+              value={time}
+              onChange={(e) => seekTo(Number(e.target.value))}
+              className="block h-6 w-full cursor-pointer accent-rose"
+            />
+            <div className="flex justify-between text-xs tabular-nums text-text3">
+              <span>{fmt(time)}</span>
+              <span>{fmt(dur)}</span>
             </div>
-            <QuizPanel questions={questions} answers={answers} onAnswer={answer} open={openQ} setOpen={setOpenQ} />
-            <Tutor unlocked={answeredAll} messages={tutorMessages} onSend={sendTutor} thinking={thinking} error={messages.at(-1)?.role === "user" ? tutorError : null} onRetry={retryTutor} total={total} />
           </div>
         </div>
-      )}
-    </main>
+
+        <div className="mt-4" onClick={(e) => e.stopPropagation()}>
+          <LookupText
+            label="Transcript"
+            text={lines.map((l) => l.s)}
+            row={(i, line) => (
+              <div
+                ref={(el) => {
+                  rows.current[i] = el;
+                }}
+                data-spoken={i === active || undefined}
+                aria-current={i === active || undefined}
+                onClick={(e) => {
+                  // The note of a word opens inside its line on narrow screens.
+                  if (!(e.target as Element).closest(".margin-note")) seekTo(lines[i].t);
+                }}
+                className={`flex cursor-pointer gap-3 rounded-md px-2 py-1 ${i === active ? "bg-rose-dim" : ""}`}
+              >
+                <span
+                  className={`w-10 shrink-0 font-sans text-xs leading-8 tabular-nums ${
+                    i === active ? "font-bold text-rose" : "text-text3"
+                  }`}
+                >
+                  {fmt(lines[i].t)}
+                </span>
+                <div className="min-w-0 flex-1">{line}</div>
+              </div>
+            )}
+            selected={words.selAt}
+            note={studyNote(words)}
+            noteLabel={`Note: ${words.sel?.word ?? ""}`}
+            stageOf={words.stageOf}
+            isNew={words.isNew}
+            onWord={(word, at) => words.open(word, at, lines[at.paragraph].s)}
+            onClose={words.close}
+          />
+        </div>
+      </section>
+    </Study>
   );
 }

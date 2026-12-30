@@ -51,6 +51,10 @@
   --color-amber-dim: rgba(138, 97, 0, 0.07);
   --color-amber-border: rgba(138, 97, 0, 0.4);
 
+  /* the smallest text in the app */
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+
   /* titles · learner's texts and words · interface */
   --font-serif: var(--font-playfair), serif;
   --font-reading: var(--font-literata), Georgia, serif;
@@ -101,7 +105,7 @@
   --amber: var(--color-amber);
   --amber-dim: var(--color-amber-dim);
 
-  /* one corner size everywhere */
+  /* boxes and fields; buttons are fully rounded */
   --radius-sm: 4px;
   --radius-md: 4px;
   --radius-lg: 4px;
@@ -115,12 +119,13 @@
   --dur-fast: 0.15s;
   --dur-base: 0.2s;
 
-  /* space kept clear for the fixed bottom navigation */
-  --nav-clearance: 112px;
+  /* space kept clear for the floating menu: its height, its distance from the
+     bottom edge and a gap above it */
+  --nav-clearance: calc(58px + max(16px, env(safe-area-inset-bottom)) + 32px);
 }
 
 html {
-  /* a focused control is never scrolled underneath the bottom navigation */
+  /* a focused control is never scrolled underneath the menu */
   scroll-padding-bottom: var(--nav-clearance);
 }
 
@@ -171,7 +176,7 @@ body {
   min-height: 44px;
   padding: 8px 20px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 700;
@@ -315,6 +320,174 @@ body {
   background-image: linear-gradient(var(--rose), var(--rose));
   background-position: 0 100%;
   background-size: 100% 4px;
+}
+
+/* ── MARGIN ── (components/ui/MarginLayout.tsx)
+   The text and its margin are centered together: 680 + 40 + 280 = 1000px.
+   880px is 560 of text, a 40px gap and a 280px margin. Below that the note stays
+   in the text, under the line it follows, and the text is centered alone. */
+.margin-layout {
+  container-type: inline-size;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.margin-text {
+  position: relative;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.margin-note {
+  display: block;
+  margin: 8px 0 20px;
+  padding: 4px 0 4px 16px;
+  border-left: 2px solid var(--rose);
+  font: 400 14px/20px var(--font-sans);
+}
+@container (min-width: 880px) {
+  .margin-text {
+    max-width: min(680px, 100% - 320px);
+    margin-inline: 0;
+  }
+  .margin-text .margin-note {
+    position: absolute;
+    left: calc(100% + 40px);
+    width: 280px;
+    /* level with the line it explains, which is 32px high */
+    margin: -32px 0 0;
+  }
+}
+
+/* A word in a text that can be looked up. */
+.text-word {
+  cursor: pointer;
+  border-radius: 2px;
+}
+.text-word:hover {
+  background: var(--bg3);
+}
+.text-word[aria-current] {
+  background: var(--rose-dim);
+}
+/* the transcript line being spoken is pale pink already */
+[data-spoken] .text-word[aria-current] {
+  background: var(--bg);
+}
+/* A step's title gets the focus when the step opens. It isn't a control. */
+[data-step-title]:focus-visible {
+  outline: none !important;
+}
+
+/* ── PAGE TURN ── (components/ui/PageTurn.tsx)
+   The old page turns away on its left edge, over the new one. */
+.page-turn[data-turning] {
+  display: grid;
+  perspective: 1600px;
+  perspective-origin: 50% 240px;
+}
+.page-turn[data-turning] > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.page-leaf {
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: 1px 0 0 var(--border);
+  transform-origin: 0 240px;
+  backface-visibility: hidden;
+  animation: page-turn 0.42s cubic-bezier(0.3, 0, 0.1, 1) forwards;
+}
+@keyframes page-turn {
+  to {
+    transform: rotateY(-104deg);
+  }
+}
+
+/* ── NOTEBOOK PAGE ── (components/ui/AuthPage.tsx)
+   Still dots around a white page with a margin rule. */
+.dot-page {
+  background: radial-gradient(circle, var(--rose-line) 1px, transparent 1.4px) 50% 0 / 24px 24px var(--bg);
+}
+.notebook-page {
+  position: relative;
+  height: 100%;
+  padding: 40px 24px 36px 52px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.notebook-page::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 30px;
+  width: 2px;
+  background: var(--rose);
+  opacity: 0.55;
+}
+@media (min-width: 640px) {
+  .notebook-page {
+    padding: 56px 48px 48px 88px;
+  }
+  .notebook-page::before {
+    left: 52px;
+  }
+}
+
+/* ── DASHBOARD PAPER ── (components/ui/Folder.tsx, app/(app)/page.tsx)
+   Folder tabs and tilted photos. Only the Dashboard uses them. */
+.folder {
+  position: relative;
+  padding-top: 30px;
+}
+.folder-tab {
+  position: absolute;
+  top: 0;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 28px 0 20px;
+  border-radius: 4px 0 0 0;
+  background: var(--rose-dim);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  /* the slanted edge of a cut file tab */
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+}
+.snapshot {
+  display: block;
+  height: 100%;
+  padding: 10px 10px 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px rgba(31, 20, 24, 0.06), 0 6px 16px rgba(31, 20, 24, 0.08);
+  transform: rotate(var(--tilt));
+  transition: transform var(--dur-base) var(--ease);
+}
+.snapshot:hover,
+.snapshot:focus-visible {
+  transform: none;
+}
+
+/* ── BLANK NOTEBOOK ── (components/ui/BlankNotebook.tsx) */
+.notebook {
+  --hairline-plate: #fdf3f5;
+  --hairline-hi: #7a1533;
+  --hairline-edge: #a5566d;
+  --hairline-mid: #b9788b;
+  --hairline-lo: #d3a3b1;
+  --hairline-stroke: 1.3;
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 5 / 4;
+  touch-action: pan-y;
+}
+.notebook svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Results that arrive after an action (a definition, a verdict) fade in. */

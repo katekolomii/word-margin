@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -33,7 +33,7 @@ const skillsMenu: MenuItem[] = [
 
 const practiceMenu = (wordsBadge: number): MenuItem[] => [
   {
-    label: "Vocabulary",
+    label: "Words",
     icon: LayersIcon,
     href: "/words",
     badge: wordsBadge > 0 ? String(wordsBadge) : undefined,
@@ -43,7 +43,7 @@ const practiceMenu = (wordsBadge: number): MenuItem[] => [
 ];
 
 function isActiveHref(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
 function MenuPanel({
@@ -68,9 +68,7 @@ function MenuPanel({
             className={[
               "flex items-center gap-3 min-h-11 rounded-md px-3 text-sm transition-colors duration-150",
               "[&_svg]:size-[18px] [&_svg]:shrink-0",
-              active
-                ? "bg-rose-dim font-bold text-rose"
-                : "text-text2 hover:bg-bg3 hover:text-text",
+              active ? "bg-rose-dim font-bold text-rose" : "text-text2 hover:bg-bg3 hover:text-text",
             ].join(" ")}
           >
             <ItemIcon />
@@ -78,6 +76,7 @@ function MenuPanel({
             {badge && (
               <span className="ml-auto text-xs font-normal tabular-nums text-text3">
                 {badge}
+                <span className="sr-only"> saved</span>
               </span>
             )}
           </Link>
@@ -108,9 +107,7 @@ function ProfilePanel({
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-base text-text">{userName}</div>
-          <div className="text-xs text-text3">
-            {userLevel} learner
-          </div>
+          <div className="text-xs text-text3">{userLevel} learner</div>
         </div>
       </div>
       <Link
@@ -120,9 +117,7 @@ function ProfilePanel({
         className={[
           "flex items-center gap-3 min-h-11 rounded-md px-3 text-sm transition-colors duration-150",
           "[&_svg]:size-[18px] [&_svg]:shrink-0",
-          settingsActive
-            ? "bg-rose-dim font-bold text-rose"
-            : "text-text2 hover:bg-bg3 hover:text-text",
+          settingsActive ? "bg-rose-dim font-bold text-rose" : "text-text2 hover:bg-bg3 hover:text-text",
         ].join(" ")}
       >
         <SettingsIcon />
@@ -193,8 +188,8 @@ export default function BottomNav({
   const practiceItems = practiceMenu(wordsBadge);
   const practiceActive = practiceItems.some((i) => isActiveHref(pathname, i.href));
 
+  // Only the tab of the current page. An open list doesn't count.
   const isTabActive = (tab: Tab) => {
-    if (open === tab.key) return true;
     if (tab.key === "home") return pathname === "/";
     if (tab.key === "skills") return skillsActive;
     if (tab.key === "practice") return practiceActive;
@@ -202,25 +197,20 @@ export default function BottomNav({
     return false;
   };
 
-  // Rendered right after its button, so Tab moves from the button into the menu.
+  // Rendered right after its button: above it on the screen, and next for Tab.
+  // On phones the last list lines up with its button's right edge, to stay on screen.
   const panel = (
     <div
       id="nav-menu"
-      className="absolute bottom-[calc(100%+8px)] left-1/2 w-60 -translate-x-1/2 rounded-xl border border-border2 bg-bg2 p-1 shadow-float"
+      className={`absolute bottom-[calc(100%+13px)] w-52 rounded-xl border border-border2 bg-bg2 p-1 shadow-float sm:left-1/2 sm:right-auto sm:w-60 sm:-translate-x-1/2 ${
+        open === "profile" ? "right-0" : "left-1/2 -translate-x-1/2"
+      }`}
     >
       {open === "skills" && (
-        <MenuPanel
-          items={skillsMenu}
-          pathname={pathname}
-          onNavigate={() => setOpen(null)}
-        />
+        <MenuPanel items={skillsMenu} pathname={pathname} onNavigate={() => setOpen(null)} />
       )}
       {open === "practice" && (
-        <MenuPanel
-          items={practiceItems}
-          pathname={pathname}
-          onNavigate={() => setOpen(null)}
-        />
+        <MenuPanel items={practiceItems} pathname={pathname} onNavigate={() => setOpen(null)} />
       )}
       {open === "profile" && (
         <ProfilePanel
@@ -238,20 +228,24 @@ export default function BottomNav({
       ref={navRef}
       className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[100] -translate-x-1/2"
     >
-      <nav aria-label="Main" className="flex gap-1 rounded-xl border border-border2 bg-bg2 p-1 shadow-float">
+      <nav
+        aria-label="Main"
+        className="flex gap-1 rounded-full border border-border2 bg-bg2 p-1 shadow-float"
+      >
         {tabs.map((tab) => {
           const { key, label, icon: TabIcon, href, menu } = tab;
           const active = isTabActive(tab);
           const className = [
-            "flex min-h-12 min-w-[68px] flex-col items-center justify-center gap-1 rounded-md px-2 text-xs transition-colors duration-150",
+            "flex min-h-12 min-w-[68px] flex-col items-center justify-center gap-1 rounded-full px-2 text-xs transition-colors duration-150",
             "sm:min-h-11 sm:min-w-0 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm",
             "[&_svg]:size-[18px]",
             active ? "bg-rose-dim font-bold text-rose" : "text-text2 hover:bg-bg3 hover:text-text",
+            open === key ? "ring-1 ring-inset ring-rose" : "",
           ].join(" ");
 
           if (menu) {
             return (
-              <Fragment key={key}>
+              <div key={key} className="relative">
                 <button
                   type="button"
                   data-tab={key}
@@ -267,7 +261,7 @@ export default function BottomNav({
                   />
                 </button>
                 {open === key && panel}
-              </Fragment>
+              </div>
             );
           }
 

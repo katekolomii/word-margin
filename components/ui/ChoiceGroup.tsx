@@ -23,7 +23,7 @@ export function ChoiceGroup<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={[
-              "min-h-9 rounded-md border px-3 text-sm transition-colors duration-150",
+              "min-h-9 rounded-full border px-3 text-sm transition-colors duration-150",
               active
                 ? "border-rose bg-rose-dim font-bold text-rose"
                 : "border-field bg-bg2 text-text2 hover:bg-bg3 hover:text-text",

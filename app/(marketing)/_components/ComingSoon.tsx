@@ -33,7 +33,7 @@ export default function ComingSoon({
         <div className="mt-8 flex items-center gap-4 text-[13px]">
           <Link
             href="/login"
-            className="rounded-md bg-violet px-5 py-2.5 font-medium text-white transition-opacity hover:opacity-90"
+            className="rounded-full bg-violet px-5 py-2.5 font-medium text-white transition-opacity hover:opacity-90"
           >
             Back to sign in
           </Link>

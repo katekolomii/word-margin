@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // third-party drawing, kept as it came
+    "components/ui/notebook/**",
   ]),
 ]);
 

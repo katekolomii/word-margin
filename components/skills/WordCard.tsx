@@ -1,134 +1,111 @@
 "use client";
 
 import { AiError } from "./AiError";
+import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { Notice } from "@/components/ui/Notice";
+import { WordMark } from "@/components/ui/WordMark";
+import type { VocabStatus } from "@/lib/vocab";
 import type { WordSelection } from "@/lib/skills/ai";
 
-/** Inline click-to-define card shown under the passage / transcript. */
+/** A looked-up word: meaning, example and, once saved, its stage. */
 export function WordCard({
   sel,
-  saved,
+  stage,
+  error,
+  canReview,
   onSave,
+  onReview,
   onRetry,
+  onClose,
 }: {
   sel: WordSelection;
-  saved: string[];
-  onSave: (word: string) => void;
+  /** The word's stage, or null while it isn't saved. */
+  stage: VocabStatus | null;
+  /** Why the last save or change failed. */
+  error: string | null;
+  /** False while the word is still being saved. */
+  canReview: boolean;
+  onSave: () => void;
+  onReview: () => void;
   onRetry: () => void;
+  onClose: () => void;
 }) {
-  const isSaved = saved.some((w) => w.toLowerCase() === sel.word.toLowerCase());
-  // Nothing to save until there is a real definition.
-  const canSave = !isSaved && !!sel.data;
+  const { word, data } = sel;
   return (
-    <div
-      className="anim-fade-up"
-      style={{
-        marginTop: 16,
-        background: "var(--bg)",
-        border: ".5px solid var(--border)",
-        borderRadius: "var(--radius-lg)",
-        padding: "16px 18px",
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div style={{ fontFamily: "var(--font-serif)", fontSize: 21, color: "var(--text)" }}>
-          {sel.word}
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 font-reading">
+          <span className="min-w-0 break-words text-xl font-medium text-text">
+            {stage ? (
+              <WordMark stage={stage} labelled>
+                {word}
+              </WordMark>
+            ) : (
+              word
+            )}
+          </span>
+          {data?.pos && <em className="text-sm lowercase text-text3">{data.pos}</em>}
         </div>
         <button
-          onClick={() => onSave(sel.word)}
-          disabled={!canSave}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 5,
-            fontSize: 11.5,
-            fontFamily: "var(--font-sans)",
-            border: ".5px solid var(--rose-border)",
-            background: "var(--rose-dim)",
-            color: "var(--rose)",
-            borderRadius: "var(--radius-full)",
-            padding: "4px 10px",
-            cursor: canSave ? "pointer" : "default",
-            opacity: canSave || isSaved ? 1 : 0.5,
-          }}
+          type="button"
+          onClick={onClose}
+          aria-label="Close note"
+          className="-mr-2 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-full text-text3 hover:bg-bg3 hover:text-text"
         >
-          <Icon name={isSaved ? "check" : "bookmark"} size={12} />
-          {isSaved ? "Saved" : "Save word"}
+          <Icon name="x" size={16} />
         </button>
       </div>
-      {sel.error ? (
-        <AiError message={sel.error} onRetry={onRetry} style={{ marginTop: 10 }} />
-      ) : sel.loading || !sel.data ? (
-        <div
-          style={{
-            fontSize: 13,
-            color: "var(--text3)",
-            padding: "8px 0",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <span
-            className="ls-spin"
-            style={{
-              width: 13,
-              height: 13,
-              border: "2px solid var(--border)",
-              borderTopColor: "var(--violet)",
-              borderRadius: "50%",
-            }}
-          />{" "}
-          Looking up…
-        </div>
-      ) : (
+
+      {/* Stays on the page while the meaning loads, so it is read out when it arrives. */}
+      <div aria-live="polite">
+        {sel.error ? (
+          <AiError message={sel.error} onRetry={onRetry} style={{ marginTop: 12 }} />
+        ) : sel.loading || !data ? (
+          <p className="mt-2 flex items-center gap-2 text-sm text-text3">
+            <span className="ls-spin size-3.5 rounded-full border-2 border-border border-t-rose" />
+            Looking up…
+          </p>
+        ) : (
+          <>
+            {data.phonetic && <p className="mt-1 text-sm text-text3">{data.phonetic}</p>}
+            <p className="mt-2 font-reading text-base leading-6 text-text">{data.definition}</p>
+            {data.example && (
+              <p className="mt-2 font-reading text-sm leading-6 text-text2">“{data.example}”</p>
+            )}
+          </>
+        )}
+      </div>
+
+      {stage ? (
         <>
-          <div style={{ display: "flex", gap: 10, alignItems: "baseline", margin: "4px 0 9px" }}>
-            {sel.data.pos ? (
-              <span
-                style={{
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  letterSpacing: ".08em",
-                  textTransform: "uppercase",
-                  color: "var(--text3)",
-                }}
-              >
-                {sel.data.pos}
-              </span>
-            ) : null}
-            {sel.data.phonetic ? (
-              <span style={{ fontSize: 13, color: "var(--text3)", fontStyle: "italic" }}>
-                {sel.data.phonetic}
-              </span>
-            ) : null}
-          </div>
-          <div
-            style={{
-              fontSize: 14,
-              color: "var(--text)",
-              lineHeight: 1.6,
-              marginBottom: sel.data.example ? 12 : 0,
-            }}
-          >
-            {sel.data.definition}
-          </div>
-          {sel.data.example ? (
-            <div
-              style={{
-                fontSize: 13.5,
-                color: "var(--text2)",
-                fontStyle: "italic",
-                fontFamily: "var(--font-serif)",
-                lineHeight: 1.6,
-                borderLeft: "2px solid var(--violet-border)",
-                paddingLeft: 12,
-              }}
-            >
-              “{sel.data.example}”
-            </div>
-          ) : null}
+          <p role="status" className="mt-3 flex items-center gap-2 text-sm text-text2">
+            <Icon name="check" size={16} />
+            Saved · {stage}
+          </p>
+          {stage === "new" && (
+            <Button variant="soft" size="sm" className="mt-3" onClick={onReview} disabled={!canReview}>
+              Mark as reviewing
+            </Button>
+          )}
         </>
+      ) : (
+        <Button
+          variant="soft"
+          size="sm"
+          className="mt-3"
+          onClick={onSave}
+          // Nothing to save until there is a real definition.
+          disabled={!data}
+        >
+          <Icon name="bookmark" size={16} />
+          Save word
+        </Button>
+      )}
+      {error && (
+        <div className="mt-3">
+          <Notice tone="error">{error}</Notice>
+        </div>
       )}
     </div>
   );

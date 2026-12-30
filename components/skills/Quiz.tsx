@@ -1,227 +1,160 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { Icon } from "./Icon";
+import { Button } from "./Button";
+import { SectionTitle } from "@/components/ui/PageHeader";
 import type { QuizQuestion } from "@/lib/skills/ai";
 
-/** Sequential-unlock comprehension quiz with inline rationale. */
+/** Comprehension quiz: a question opens once the one before it is answered. */
 export function QuizPanel({
   questions,
   answers,
+  score,
+  finished,
   onAnswer,
   open,
   setOpen,
 }: {
   questions: QuizQuestion[];
   answers: Record<number, number>;
+  /** Correct answers so far. */
+  score: number;
+  finished: boolean;
   onAnswer: (qi: number, oi: number) => void;
   open: number;
   setOpen: (n: number) => void;
 }) {
   const answered = Object.keys(answers).length;
   return (
-    <div>
-      <div style={LABEL}>Step 3 — Comprehension quiz</div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
-        <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 21, color: "var(--text)" }}>
+    <section aria-labelledby="quiz-title">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <SectionTitle id="quiz-title" step={2}>
           Check your understanding
-        </h2>
-        <span style={{ fontSize: 13, color: "var(--text3)" }}>
-          {answered} / {questions.length}
+        </SectionTitle>
+        <span className="whitespace-nowrap text-sm tabular-nums text-text3">
+          {answered} of {questions.length} answered
         </span>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <ol className="divide-y divide-border2 border-y border-border2">
         {questions.map((q, qi) => {
           const locked = qi > answered;
           const isOpen = open === qi && !locked;
           const picked = answers[qi];
-          const answeredQ = picked !== undefined;
+          const done = picked !== undefined;
+          const right = picked === q.correct;
           return (
-            <div
-              key={qi}
-              style={{
-                background: "var(--bg2)",
-                border: ".5px solid " + (isOpen ? "var(--violet-border)" : "var(--border)"),
-                borderRadius: "var(--radius-lg)",
-                overflow: "hidden",
-                opacity: locked ? 0.55 : 1,
-              }}
-            >
+            <li key={qi}>
               <button
-                onClick={() => !locked && setOpen(isOpen ? -1 : qi)}
+                type="button"
+                onClick={() => setOpen(isOpen ? -1 : qi)}
                 disabled={locked}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  padding: "14px 16px",
-                  border: 0,
-                  background: "transparent",
-                  cursor: locked ? "default" : "pointer",
-                  textAlign: "left",
-                  fontFamily: "var(--font-sans)",
-                }}
+                aria-expanded={isOpen}
+                className={`flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-base ${
+                  locked ? "text-text3" : "text-text hover:text-rose"
+                } ${isOpen ? "font-bold" : ""}`}
               >
-                <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text)", lineHeight: 1.4 }}>
+                <span>
                   {q.q}
+                  {locked && <span className="sr-only">, opens after the question before it</span>}
                 </span>
-                <Icon
-                  name={locked ? "bookmark" : isOpen ? "chevronUp" : "chevronRight"}
-                  size={15}
-                  style={{ color: "var(--text3)", flexShrink: 0 }}
-                />
+                {!locked && (
+                  <Icon
+                    name={isOpen ? "chevronUp" : "chevronRight"}
+                    size={16}
+                    className="shrink-0 text-text3"
+                  />
+                )}
               </button>
+
               {isOpen && (
-                <div style={{ padding: "0 16px 16px" }}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {q.options.map((opt, oi) => {
-                      const letter = "ABCD"[oi];
-                      const isPicked = picked === oi;
-                      const isCorrect = oi === q.correct;
-                      let rowBg = "var(--bg)";
-                      let rowBorder = ".5px solid var(--border2)";
-                      let circBg = "var(--bg2)";
-                      let circColor = "var(--text3)";
-                      let circBorder = ".5px solid var(--border)";
-                      if (answeredQ) {
-                        if (isCorrect) {
-                          rowBg = "var(--violet-dim)";
-                          rowBorder = ".5px solid var(--violet-border)";
-                          circBg = "var(--violet)";
-                          circColor = "#fff";
-                          circBorder = "0";
-                        } else if (isPicked) {
-                          rowBg = "var(--rose-dim)";
-                          rowBorder = ".5px solid var(--rose-border)";
-                          circBg = "var(--rose)";
-                          circColor = "#fff";
-                          circBorder = "0";
-                        }
-                      }
+                <div className="pb-5">
+                  <div role="group" aria-label="Answers" className="flex flex-col gap-2">
+                    {q.options.map((option, oi) => {
+                      const isCorrect = done && oi === q.correct;
+                      const isWrong = done && oi === picked && !right;
                       return (
                         <button
                           key={oi}
-                          onClick={() => !answeredQ && onAnswer(qi, oi)}
-                          disabled={answeredQ}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 11,
-                            padding: "10px 12px",
-                            borderRadius: "var(--radius-md)",
-                            border: rowBorder,
-                            background: rowBg,
-                            cursor: answeredQ ? "default" : "pointer",
-                            textAlign: "left",
-                            fontFamily: "var(--font-sans)",
-                            width: "100%",
-                            transition: "all .14s",
-                          }}
-                          onMouseEnter={(e) => {
-                            if (!answeredQ) e.currentTarget.style.borderColor = "var(--violet)";
-                          }}
-                          onMouseLeave={(e) => {
-                            if (!answeredQ) e.currentTarget.style.borderColor = "var(--border2)";
-                          }}
+                          type="button"
+                          // Stays focusable after the answer, so the keyboard keeps its place.
+                          aria-disabled={done || undefined}
+                          onClick={() => !done && onAnswer(qi, oi)}
+                          className={[
+                            "flex min-h-11 w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-base text-text transition-colors duration-150",
+                            isCorrect
+                              ? "border-green bg-green-dim"
+                              : isWrong
+                                ? "border-error bg-error-dim"
+                                : done
+                                  ? "cursor-default border-border"
+                                  : "border-field hover:border-rose hover:bg-bg3",
+                          ].join(" ")}
                         >
                           <span
-                            style={{
-                              width: 22,
-                              height: 22,
-                              flexShrink: 0,
-                              borderRadius: "50%",
-                              background: circBg,
-                              color: circColor,
-                              border: circBorder,
-                              display: "grid",
-                              placeItems: "center",
-                              fontSize: 11,
-                              fontWeight: 700,
-                            }}
+                            className={[
+                              "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
+                              isCorrect
+                                ? "border-green bg-green text-white"
+                                : isWrong
+                                  ? "border-error bg-error text-white"
+                                  : "border-field text-text2",
+                            ].join(" ")}
                           >
-                            {letter}
+                            {isCorrect || isWrong ? (
+                              <Icon name={isCorrect ? "check" : "x"} size={14} />
+                            ) : (
+                              "ABCD"[oi]
+                            )}
                           </span>
-                          <span style={{ fontSize: 13.5, color: "var(--text)" }}>{opt}</span>
+                          <span>
+                            {option}
+                            {isCorrect && <span className="sr-only">, correct answer</span>}
+                            {isWrong && <span className="sr-only">, your answer</span>}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
-                  {answeredQ && (
-                    <div className="anim-fade-up">
-                      <div
-                        style={{
-                          marginTop: 12,
-                          background: "var(--bg)",
-                          border: ".5px solid var(--border2)",
-                          borderRadius: "var(--radius-md)",
-                          padding: "12px 14px",
-                        }}
-                      >
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            color: picked === q.correct ? "var(--green)" : "var(--rose)",
-                            marginBottom: 6,
-                          }}
-                        >
-                          <Icon name={picked === q.correct ? "check" : "x"} size={13} />{" "}
-                          {picked === q.correct ? "Correct" : "Not quite"} · {q.level}
-                        </span>
-                        <p style={{ fontSize: 12.5, color: "var(--text2)", lineHeight: 1.6, margin: 0 }}>
+
+                  <div role="status">
+                    {done && (
+                      <div className="mt-4">
+                        <p className={`flex items-center gap-2 text-sm font-bold ${right ? "text-green" : "text-error"}`}>
+                          <Icon name={right ? "check" : "x"} size={16} />
+                          {right ? "Correct" : "Not quite"} · {q.level}
+                        </p>
+                        <p className="mt-1 text-base text-text2">
                           {q.why ?? (
                             <>
                               Look back at the passage — it directly states that{" "}
-                              <strong style={{ color: "var(--text)" }}>{q.options[q.correct]}</strong>.
+                              <strong className="text-text">{q.options[q.correct]}</strong>.
                             </>
                           )}
                         </p>
                       </div>
-                      {qi + 1 < questions.length && (
-                        <button
-                          onClick={() => setOpen(qi + 1)}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                            marginTop: 10,
-                            marginLeft: "auto",
-                            padding: "8px 14px",
-                            borderRadius: "var(--radius-full)",
-                            border: ".5px solid var(--violet-border)",
-                            background: "var(--violet-dim)",
-                            color: "var(--violet)",
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            fontFamily: "var(--font-sans)",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Next <Icon name="chevronRight" size={13} />
-                        </button>
-                      )}
-                    </div>
+                    )}
+                  </div>
+                  {done && qi + 1 < questions.length && (
+                    <Button variant="soft" size="sm" className="mt-3" onClick={() => setOpen(qi + 1)}>
+                      Next
+                      <Icon name="chevronRight" size={16} />
+                    </Button>
                   )}
                 </div>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+      <p role="status" className="mt-4 text-base text-text">
+        {finished ? (
+          <strong>
+            Your score: {score} of {questions.length}
+          </strong>
+        ) : (
+          answered > 0 && `${score} correct so far`
+        )}
+      </p>
+    </section>
   );
 }
-
-const LABEL: CSSProperties = {
-  fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: ".12em",
-  textTransform: "uppercase",
-  color: "var(--text3)",
-  marginBottom: 12,
-};

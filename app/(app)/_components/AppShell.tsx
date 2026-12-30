@@ -13,7 +13,7 @@ export default async function AppShell({
   const stats = await getStats();
   return (
     <>
-      <div className="relative z-[1] min-h-screen pb-28">{children}</div>
+      <div className="relative z-[1] min-h-screen pb-(--nav-clearance)">{children}</div>
       <BottomNav userName={userName} userLevel={userLevel} wordsBadge={stats.wordsSaved} />
     </>
   );

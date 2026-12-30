@@ -80,7 +80,7 @@ export default function WritingView({ userLevel }: { userLevel: Level }) {
   return (
     <main style={{ margin: "0 auto", width: "100%", maxWidth: 1100, padding: "40px 48px 132px" }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Writing</div>
-      <h1 style={{ fontFamily: "var(--font-serif)", fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
+      <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
         Write, refine, <em style={{ fontStyle: "italic", color: "var(--rose)" }}>master.</em>
       </h1>
 

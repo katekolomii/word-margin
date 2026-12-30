@@ -1,7 +1,7 @@
 import { getVocabWords } from "@/lib/vocab";
 import FlashcardReview from "@/components/flashcards/FlashcardReview";
 
-export const metadata = { title: "Review — LangSpace" };
+export const metadata = { title: "Review" };
 
 export default async function ReviewPage() {
   const { words, source } = await getVocabWords();

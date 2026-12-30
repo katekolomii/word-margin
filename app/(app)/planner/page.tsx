@@ -2,7 +2,7 @@ import { getMonday, toISODate } from "@/lib/planner";
 import { loadPlannerWeek } from "@/lib/planner-server";
 import PlannerView from "@/components/ui/PlannerView";
 
-export const metadata = { title: "Planner — LangSpace" };
+export const metadata = { title: "Planner" };
 
 export default async function PlannerPage() {
   const monday = getMonday(new Date());

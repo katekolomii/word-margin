@@ -2,7 +2,7 @@ import { getProfile } from "@/lib/profile";
 import { normalizeLevel } from "@/lib/data/topics";
 import ReadingView from "./ReadingView";
 
-export const metadata = { title: "Reading — LangSpace" };
+export const metadata = { title: "Reading" };
 
 export default async function ReadingPage() {
   const profile = await getProfile();

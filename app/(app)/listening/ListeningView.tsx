@@ -645,7 +645,7 @@ export default function ListeningView({ userLevel }: { userLevel: Level }) {
       onClick={() => setSel(null)}
     >
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Listening</div>
-      <h1 style={{ fontFamily: "var(--font-serif)", fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
+      <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
         Listen, follow, <em style={{ fontStyle: "italic", color: "var(--rose)" }}>understand.</em>
       </h1>
 

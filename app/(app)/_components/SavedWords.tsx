@@ -31,16 +31,17 @@ export default function SavedWords({ words, source }: Pick<VocabResult, "words" 
           {latest.map((w) => (
             <li key={w.id} className="py-3 first:pt-0 last:pb-0">
               <div className="flex items-baseline justify-between gap-4">
-                <div className="min-w-0 break-words font-reading text-xl text-text">
-                  <WordMark stage={w.status} labelled>
-                    {w.word}
-                  </WordMark>
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 font-reading">
+                  <span className="min-w-0 break-words text-xl text-text">
+                    <WordMark stage={w.status} labelled>
+                      {w.word}
+                    </WordMark>
+                  </span>
+                  <em className="text-sm lowercase text-text3">{w.pos}</em>
                 </div>
                 <span className="shrink-0 text-xs text-text3">{w.status}</span>
               </div>
-              <p className="mt-1 line-clamp-2 text-sm text-text2">
-                <span className="lowercase text-text3">{w.pos}</span> {w.def}
-              </p>
+              <p className="mt-2 line-clamp-2 font-reading text-base text-text2">{w.def}</p>
             </li>
           ))}
         </ul>

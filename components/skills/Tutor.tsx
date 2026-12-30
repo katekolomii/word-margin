@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AiError } from "./AiError";
 import { Icon } from "./Icon";
 import type { TutorMessage } from "@/lib/skills/ai";
+import { APP_NAME } from "@/lib/brand";
 
 const SUGGESTIONS = [
   "What does “austere” mean in context?",
@@ -74,7 +75,7 @@ export function Tutor({
               position: "absolute",
               inset: 0,
               borderRadius: "var(--radius-xl)",
-              background: "rgba(247,247,251,.6)",
+              background: "rgba(255,255,255,.7)",
               backdropFilter: "blur(2px)",
               display: "grid",
               placeItems: "center",
@@ -103,7 +104,7 @@ export function Tutor({
               <div key={i} style={{ alignSelf: "flex-start", maxWidth: "92%" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4 }}>
                   <Icon name="flame" size={11} style={{ color: "var(--violet)" }} />
-                  <span style={{ fontSize: 10.5, fontWeight: 600, color: "var(--violet)" }}>LangSpace tutor</span>
+                  <span style={{ fontSize: 10.5, fontWeight: 600, color: "var(--violet)" }}>{APP_NAME} tutor</span>
                 </div>
                 <div style={{ background: "var(--bg)", border: ".5px solid var(--border2)", borderRadius: "4px 13px 13px 13px", padding: "11px 14px", fontSize: 13, color: "var(--text)", lineHeight: 1.6 }}>
                   {m.text}
@@ -119,7 +120,7 @@ export function Tutor({
             <div style={{ alignSelf: "flex-start" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4 }}>
                 <Icon name="flame" size={11} style={{ color: "var(--violet)" }} />
-                <span style={{ fontSize: 10.5, fontWeight: 600, color: "var(--violet)" }}>LangSpace tutor</span>
+                <span style={{ fontSize: 10.5, fontWeight: 600, color: "var(--violet)" }}>{APP_NAME} tutor</span>
               </div>
               <div style={{ background: "var(--bg)", border: ".5px solid var(--border2)", borderRadius: "4px 13px 13px 13px", padding: "13px 16px", display: "flex", gap: 4 }}>
                 {[0, 1, 2].map((d) => (

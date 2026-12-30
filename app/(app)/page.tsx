@@ -10,6 +10,7 @@ import {
   SpeakingIcon,
 } from "./_components/icons";
 import SavedWords from "./_components/SavedWords";
+import { Logo } from "@/components/ui/Logo";
 import { PageShell, SectionTitle } from "@/components/ui/PageHeader";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { getStats, getWeeklyActivity } from "@/lib/dashboard";
@@ -50,7 +51,7 @@ function NavCards({ items, className }: { items: NavCard[]; className: string })
           >
             <Icon className="mt-1 size-[18px] shrink-0 text-text3" />
             <span className="min-w-0">
-              <span className="block font-serif text-xl text-text">{title}</span>
+              <span className="block text-lg font-bold text-text">{title}</span>
               <span className="mt-1 block text-sm text-text2">{desc}</span>
             </span>
           </Link>
@@ -79,24 +80,26 @@ export default async function HomePage() {
   const stats = [
     { label: "Completed", value: s.completed, sub: "Total tasks" },
     { label: "Time invested", value: s.hours, sub: "Total hours of learning" },
-    { label: "Words saved", value: s.wordsSaved, sub: `↑ ${s.wordsThisWeek} this week` },
+    { label: "Words saved", value: s.wordsSaved, sub: s.wordsThisWeek > 0 ? `↑ ${s.wordsThisWeek} this week` : null },
   ];
 
   return (
     <PageShell>
       <header className="mb-8">
         <div className="mb-6 flex items-center justify-between gap-4 border-b border-border2 pb-3 text-sm text-text3">
-          <span>The Lang Space</span>
+          <Logo />
           <span>{todayLabel}</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h1 className="min-w-0 break-words font-serif text-[32px] font-normal leading-[1.15] text-text sm:text-[40px]">
+          <h1 className="min-w-0 break-words font-serif font-semibold text-[32px] leading-[1.15] text-text sm:text-[40px]">
             Hi, {firstName}.
           </h1>
-          <p className="flex items-center gap-2 text-base text-text">
-            <FlameIcon className="size-[18px] text-rose" />
-            {s.streak}-day streak
-          </p>
+          {s.streak > 0 && (
+            <p className="flex items-center gap-2 text-base text-text">
+              <FlameIcon className="size-[18px] text-rose" />
+              {s.streak}-day streak
+            </p>
+          )}
         </div>
       </header>
 
@@ -105,7 +108,7 @@ export default async function HomePage() {
           <div key={label} className="flex min-w-0 flex-col px-3 py-4 sm:px-6 sm:py-5">
             <dt className="text-sm text-text2">{label}</dt>
             <dd className="mt-2 text-2xl leading-8 sm:text-[32px] tabular-nums text-text">{value}</dd>
-            <dd className="mt-2 text-xs text-text3 sm:text-sm">{sub}</dd>
+            {sub && <dd className="mt-2 text-xs text-text3 sm:text-sm">{sub}</dd>}
           </div>
         ))}
       </dl>
@@ -125,7 +128,7 @@ export default async function HomePage() {
                 <li key={day} className="flex flex-1 flex-col items-center gap-2">
                   <div className="flex w-full flex-1 items-end">
                     <div
-                      className={`min-h-[2px] w-full rounded-t-sm ${count === 0 ? "bg-bg4" : today ? "bg-rose" : "bg-field"}`}
+                      className={`min-h-[2px] w-full rounded-t-sm ${count === 0 ? "bg-bg4" : today ? "bg-rose" : "bg-bar"}`}
                       style={{ height: `${level * 100}%` }}
                     />
                   </div>

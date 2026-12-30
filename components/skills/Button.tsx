@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import Link from "next/link";
 
 /**
- * LangSpace button. Styles live in globals.css (`.btn`).
+ * The app's button. Styles live in globals.css (`.btn`).
  *  • primary  — solid burgundy; one per view
  *  • soft     — burgundy on a pale tint
  *  • outline  — white with a visible border

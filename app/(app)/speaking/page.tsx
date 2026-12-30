@@ -2,7 +2,7 @@ import { getProfile } from "@/lib/profile";
 import { normalizeLevel } from "@/lib/data/topics";
 import SpeakingView from "./SpeakingView";
 
-export const metadata = { title: "Speaking — LangSpace" };
+export const metadata = { title: "Speaking" };
 
 export default async function SpeakingPage() {
   const profile = await getProfile();

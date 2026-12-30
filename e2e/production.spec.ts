@@ -4,9 +4,9 @@ const publicPages = [
   { path: "/login", title: /sign in/i },
   { path: "/signup", title: /sign up|create account/i },
   { path: "/forgot-password", title: /password/i },
-  { path: "/about", title: /about|langspace/i },
-  { path: "/company", title: /company|langspace/i },
-  { path: "/contact", title: /contact|langspace/i },
+  { path: "/about", title: /about|wordmargin/i },
+  { path: "/company", title: /company|wordmargin/i },
+  { path: "/contact", title: /contact|wordmargin/i },
 ];
 
 const protectedPaths = ["/", "/planner", "/reading", "/listening", "/settings"];

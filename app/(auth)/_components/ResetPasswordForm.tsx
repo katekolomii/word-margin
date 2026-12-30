@@ -8,7 +8,7 @@ import {
   resetPasswordFromCode,
   type AuthState,
 } from "../_actions/auth";
-import { CanvasRevealEffect } from "@/components/ui/sign-in-flow-1";
+import { Logo } from "@/components/ui/Logo";
 
 export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -52,20 +52,15 @@ export default function ResetPasswordForm() {
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-bg px-6">
-      <div className="absolute inset-0 z-0">
-        <CanvasRevealEffect />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(250,246,236,0.92)_0%,rgba(250,246,236,0.45)_42%,rgba(250,246,236,0)_75%)]" />
-      </div>
-
       <div className="relative z-10 flex w-full max-w-[440px] flex-col items-center text-center">
         <Link
           href="/"
-          className="absolute -top-24 font-serif text-[18px] tracking-[-.01em] text-text"
+          className="absolute -top-24"
         >
-          LangSpace
+          <Logo />
         </Link>
 
-        <h1 className="font-serif text-[40px] leading-[1.05] tracking-[-.02em] text-text sm:text-[52px]">
+        <h1 className="font-serif font-semibold text-[40px] leading-[1.05] tracking-[-.02em] text-text sm:text-[52px]">
           Choose a new password
         </h1>
         <p className="mt-3 text-[17px] text-text2">
@@ -78,7 +73,7 @@ export default function ResetPasswordForm() {
           <p className="mt-8 text-[14px] text-text3">Checking your reset link…</p>
         ) : linkError ? (
           <div className="mt-8 flex w-full flex-col gap-4">
-            <div className="rounded-full border-[.5px] border-rose-line bg-rose-dim px-4 py-2 text-[12px] text-rose">
+            <div className="rounded-md border border-error-border bg-error-dim px-4 py-2 text-[12px] text-error">
               {linkError}
             </div>
             <Link
@@ -98,7 +93,7 @@ export default function ResetPasswordForm() {
               autoComplete="new-password"
               required
               minLength={6}
-              className="w-full rounded-full border-[.5px] border-border bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
+              className="w-full rounded-md border border-field bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
             />
             <input
               name="confirm"
@@ -107,18 +102,18 @@ export default function ResetPasswordForm() {
               autoComplete="new-password"
               required
               minLength={6}
-              className="w-full rounded-full border-[.5px] border-border bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
+              className="w-full rounded-md border border-field bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet"
             />
             <button
               type="submit"
               disabled={pending}
-              className="rounded-full bg-violet px-5 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="rounded-md bg-violet px-5 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {pending ? "Updating password…" : "Update password"}
             </button>
 
             {state?.error && (
-              <div className="rounded-full border-[.5px] border-rose-line bg-rose-dim px-4 py-2 text-[12px] text-rose">
+              <div className="rounded-md border border-error-border bg-error-dim px-4 py-2 text-[12px] text-error">
                 {state.error}
               </div>
             )}

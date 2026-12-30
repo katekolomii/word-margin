@@ -5,7 +5,7 @@ import DeleteAccountForm from "./DeleteAccountForm";
 import NameForm from "./NameForm";
 import SettingsForm from "./SettingsForm";
 
-export const metadata = { title: "Settings — LangSpace" };
+export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const [profile, user] = await Promise.all([getProfile(), getUser()]);
@@ -16,7 +16,7 @@ export default async function SettingsPage() {
       <div className="mb-[5px] text-[11px] uppercase tracking-[.14em] text-text3">
         Settings
       </div>
-      <h1 className="mb-8 font-serif text-[36px] font-normal leading-[1.15] text-text">
+      <h1 className="mb-8 font-serif font-semibold text-[36px] leading-[1.15] text-text">
         Your <em className="italic text-rose">profile.</em>
       </h1>
 

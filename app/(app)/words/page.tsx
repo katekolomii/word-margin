@@ -1,6 +1,6 @@
 import VocabSection from "../_components/VocabSection";
 
-export const metadata = { title: "Vocabulary — LangSpace" };
+export const metadata = { title: "Vocabulary" };
 
 export default function WordsPage() {
   return (

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { updateName, type ProfileState } from "../_actions/profile";
 import { NAME_MAX_LENGTH, parseName } from "@/lib/account-rules";
+import { APP_NAME } from "@/lib/brand";
 
 export default function NameForm({ initialName }: { initialName: string }) {
   const [state, formAction, pending] = useActionState<ProfileState, FormData>(
@@ -19,7 +20,7 @@ export default function NameForm({ initialName }: { initialName: string }) {
           Name
         </label>
         <div id="settings-name-hint" className="mb-3 text-[12px] text-text3">
-          How LangSpace greets you. Up to {NAME_MAX_LENGTH} characters.
+          How {APP_NAME} greets you. Up to {NAME_MAX_LENGTH} characters.
         </div>
         <input
           id="settings-name"

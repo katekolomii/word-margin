@@ -21,17 +21,17 @@ export function PageHeader({
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {section && <p className="mb-1 text-sm text-text3">{section}</p>}
-        <h1 className="font-serif text-[32px] font-normal leading-[1.15] text-text sm:text-[40px]">{title}</h1>
+        <h1 className="font-serif font-semibold text-[32px] leading-[1.15] text-text sm:text-[40px]">{title}</h1>
       </div>
       {children}
     </header>
   );
 }
 
-/** Title of a card or a group on the page. */
+/** Title of a card or a group on the page. Lato: Playfair starts at 24px. */
 export function SectionTitle({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 id={id} className="font-serif text-xl font-normal text-text">
+    <h2 id={id} className="text-lg font-bold text-text">
       {children}
     </h2>
   );

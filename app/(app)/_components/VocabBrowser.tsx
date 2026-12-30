@@ -272,7 +272,7 @@ export default function VocabBrowser({
               type="button"
               onClick={handleAdd}
               disabled={pending}
-              className="rounded-[8px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-5 py-2 text-[13px] text-violet transition-colors duration-150 hover:bg-[rgba(138,90,74,.2)] disabled:opacity-50"
+              className="rounded-[8px] border-[.5px] border-rose-line bg-violet-dim px-5 py-2 text-[13px] text-violet transition-colors duration-150 hover:bg-rose-line disabled:opacity-50"
             >
               {pending ? "Saving…" : "Save word"}
             </button>
@@ -287,7 +287,7 @@ export default function VocabBrowser({
           className={[
             "cursor-pointer rounded-[20px] border-[.5px] px-3 py-1 text-[11px] transition-all duration-150",
             active === "all"
-              ? "border-[rgba(138,90,74,.4)] bg-violet-dim text-violet"
+              ? "border-rose-line bg-violet-dim text-violet"
               : "border-border2 bg-transparent text-text2 hover:bg-bg3",
           ].join(" ")}
         >
@@ -301,7 +301,7 @@ export default function VocabBrowser({
               className={[
                 "group/cat flex items-center gap-1 rounded-[20px] border-[.5px] py-1 pl-3 pr-2 text-[11px] transition-all duration-150",
                 on
-                  ? "border-[rgba(138,90,74,.4)] bg-violet-dim text-violet"
+                  ? "border-rose-line bg-violet-dim text-violet"
                   : "border-border2 bg-transparent text-text2 hover:bg-bg3",
               ].join(" ")}
             >
@@ -372,7 +372,7 @@ export default function VocabBrowser({
               key={w.id}
               className={[
                 "group relative rounded-[13px] border-[.5px] bg-bg2 p-[14px] transition duration-150 hover:-translate-y-[2px] hover:border-border hover:bg-bg3",
-                w.status === "mastered" ? "border-[rgba(138,90,74,.35)]" : "border-border2",
+                w.status === "mastered" ? "border-rose-line" : "border-border2",
               ].join(" ")}
             >
               <button
@@ -395,7 +395,7 @@ export default function VocabBrowser({
                 {badgeLabel[w.status]}
               </button>
               <div className="mb-px font-serif text-[15px] font-normal text-text">{w.word}</div>
-              <div className="mb-[6px] text-[9px] uppercase tracking-[.06em] text-text3">{w.pos}</div>
+              <div className="mb-[8px] font-reading text-[13px] lowercase italic text-text3">{w.pos}</div>
               <div className="text-[11px] leading-[1.5] text-text2">{w.def}</div>
 
               <div className="mt-[8px] flex flex-wrap items-center gap-[4px]">
@@ -458,7 +458,7 @@ export default function VocabBrowser({
 
       <Link
         href="/review"
-        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(138,90,74,.4)] bg-bg2 px-6 py-[11px] text-[13px] font-medium text-violet transition-colors duration-150 hover:bg-violet-dim [&_svg]:size-4"
+        className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-[.5px] border-rose-line bg-bg2 px-6 py-[11px] text-[13px] font-medium text-violet transition-colors duration-150 hover:bg-violet-dim [&_svg]:size-4"
       >
         <FlashcardIcon />
         Start flashcard review

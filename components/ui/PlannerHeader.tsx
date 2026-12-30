@@ -29,7 +29,7 @@ export default function PlannerHeader({
         <div className="mb-1 text-[11px] uppercase tracking-[.12em] text-text3">
           Planner
         </div>
-        <div className="font-serif text-[28px] font-normal text-text">
+        <div className="font-serif font-semibold text-[28px] text-text">
           Plan your week.
         </div>
       </div>

@@ -32,7 +32,7 @@ function EmptyState() {
       </p>
       <Link
         href="/words"
-        className="inline-flex rounded-[10px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-[rgba(138,90,74,.2)]"
+        className="inline-flex rounded-[10px] border-[.5px] border-rose-line bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-rose-line"
       >
         Go to vocabulary →
       </Link>
@@ -49,7 +49,7 @@ function SessionComplete({
 }) {
   return (
     <div className="anim-fade-up rounded-[16px] border-[.5px] border-border bg-bg2 px-8 py-14 text-center shadow-card">
-      <div className="mb-2 font-serif text-[28px] text-text">Session complete</div>
+      <div className="mb-2 font-serif font-semibold text-[28px] text-text">Session complete</div>
       <p className="mb-6 text-[13px] text-text2">{summary}</p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
@@ -61,7 +61,7 @@ function SessionComplete({
         </button>
         <Link
           href="/words"
-          className="rounded-[10px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-[rgba(138,90,74,.2)]"
+          className="rounded-[10px] border-[.5px] border-rose-line bg-violet-dim px-5 py-2.5 text-[13px] text-violet transition-colors hover:bg-rose-line"
         >
           Back to vocabulary
         </Link>
@@ -90,7 +90,7 @@ function ModePicker({
     <div className="anim-fade-up">
       <div className="mb-6">
         <div className="mb-1 text-[11px] uppercase tracking-[.12em] text-text3">Flashcard review</div>
-        <div className="font-serif text-[26px] text-text">Choose a study mode</div>
+        <div className="font-serif font-semibold text-[26px] text-text">Choose a study mode</div>
       </div>
 
       <div className="mb-6 flex flex-col gap-3">
@@ -105,7 +105,7 @@ function ModePicker({
               className={[
                 "rounded-[14px] border-[.5px] p-4 text-left transition-colors duration-150",
                 selected
-                  ? "border-[rgba(138,90,74,.45)] bg-violet-dim"
+                  ? "border-rose-line bg-violet-dim"
                   : "border-border2 bg-bg2 hover:border-border hover:bg-bg3",
               ].join(" ")}
             >
@@ -125,7 +125,7 @@ function ModePicker({
         type="button"
         onClick={onStart}
         disabled={!canStart}
-        className="flex w-full items-center justify-center gap-2 rounded-[10px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-6 py-[11px] text-[13px] text-violet transition-colors hover:bg-[rgba(138,90,74,.28)] disabled:opacity-40 [&_svg]:size-4"
+        className="flex w-full items-center justify-center gap-2 rounded-[10px] border-[.5px] border-rose-line bg-violet-dim px-6 py-[11px] text-[13px] text-violet transition-colors hover:bg-rose-line disabled:opacity-40 [&_svg]:size-4"
       >
         <FlashcardIcon />
         Start session
@@ -270,7 +270,7 @@ function PracticeSession({
             persist("mastered", advance);
           }}
           disabled={pending}
-          className="rounded-[12px] border-[.5px] border-[rgba(138,90,74,.45)] bg-violet-dim px-4 py-3 text-[13px] text-violet disabled:opacity-50"
+          className="rounded-[12px] border-[.5px] border-rose-line bg-violet-dim px-4 py-3 text-[13px] text-violet disabled:opacity-50"
         >
           Got it
         </button>
@@ -395,7 +395,7 @@ function AnkiSession({
               { rating: "again" as const, label: "Again", className: "bg-rose-dim text-rose border-rose-line" },
               { rating: "hard" as const, label: "Hard", className: "bg-bg3 text-text2 border-border" },
               { rating: "good" as const, label: "Good", className: "bg-cobalt-dim text-cobalt border-border" },
-              { rating: "easy" as const, label: "Easy", className: "bg-violet-dim text-violet border-[rgba(138,90,74,.45)]" },
+              { rating: "easy" as const, label: "Easy", className: "bg-violet-dim text-violet border-rose-line" },
             ] as const
           ).map(({ rating, label, className }) => (
             <button
@@ -433,7 +433,7 @@ function SessionHeader({
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <div className="mb-1 text-[11px] uppercase tracking-[.12em] text-text3">{title}</div>
-          <div className="font-serif text-[26px] text-text">
+          <div className="font-serif font-semibold text-[26px] text-text">
             Card {current} <span className="text-text3">of {total}</span>
           </div>
         </div>

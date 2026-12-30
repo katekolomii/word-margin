@@ -1,267 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import React, { useActionState, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
+import React, { useActionState, useState } from "react";
+import { Logo } from "@/components/ui/Logo";
 import { login, signup, type AuthState } from "@/app/(auth)/_actions/auth";
 import { DEFAULT_LEVEL, LEVELS, type Level } from "@/lib/data/topics";
-
-/* -------------------------------------------------------------------------- */
-/*  Animated dot-matrix background (GLSL3 shader on a full-screen plane)       */
-/* -------------------------------------------------------------------------- */
-
-type Uniforms = Record<
-  string,
-  { value: number[] | number[][] | number; type: string }
->;
-
-interface ShaderProps {
-  source: string;
-  uniforms: Uniforms;
-  maxFps?: number;
-}
-
-const ShaderMaterial: React.FC<ShaderProps> = ({
-  source,
-  uniforms,
-  maxFps = 60,
-}) => {
-  const { size } = useThree();
-  const ref = useRef<THREE.Mesh>(null);
-  const lastFrameTimeRef = useRef(0);
-
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-    const timestamp = clock.getElapsedTime();
-    if (timestamp - lastFrameTimeRef.current < 1 / maxFps) return;
-    lastFrameTimeRef.current = timestamp;
-    const material = ref.current.material as THREE.ShaderMaterial;
-    material.uniforms.u_time.value = timestamp;
-  });
-
-  const getUniforms = () => {
-    const prepared: Record<string, { value: unknown; type?: string }> = {};
-    for (const name in uniforms) {
-      const uniform = uniforms[name];
-      switch (uniform.type) {
-        case "uniform1f":
-          prepared[name] = { value: uniform.value, type: "1f" };
-          break;
-        case "uniform3f":
-          prepared[name] = {
-            value: new THREE.Vector3().fromArray(uniform.value as number[]),
-            type: "3f",
-          };
-          break;
-        case "uniform1fv":
-          prepared[name] = { value: uniform.value, type: "1fv" };
-          break;
-        case "uniform3fv":
-          prepared[name] = {
-            value: (uniform.value as number[][]).map((v) =>
-              new THREE.Vector3().fromArray(v),
-            ),
-            type: "3fv",
-          };
-          break;
-        default:
-          prepared[name] = { value: uniform.value };
-      }
-    }
-    return prepared;
-  };
-
-  const material = useMemo(() => {
-    return new THREE.ShaderMaterial({
-      vertexShader: `
-      precision mediump float;
-      uniform vec2 u_resolution;
-      out vec2 fragCoord;
-      void main(){
-        gl_Position = vec4(position.xy, 0.0, 1.0);
-        fragCoord = (position.xy + vec2(1.0)) * 0.5 * u_resolution;
-        fragCoord.y = u_resolution.y - fragCoord.y;
-      }
-      `,
-      fragmentShader: source,
-      uniforms: {
-        ...getUniforms(),
-        u_time: { value: 0 },
-        u_resolution: {
-          value: new THREE.Vector2(size.width * 2, size.height * 2),
-        },
-      },
-      glslVersion: THREE.GLSL3,
-      blending: THREE.NormalBlending,
-      transparent: true,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.width, size.height, source]);
-
-  return (
-    <mesh ref={ref as React.RefObject<THREE.Mesh>}>
-      <planeGeometry args={[2, 2]} />
-      <primitive object={material} attach="material" />
-    </mesh>
-  );
-};
-
-const Shader: React.FC<ShaderProps> = (props) => (
-  <Canvas className="absolute inset-0 h-full w-full">
-    <ShaderMaterial {...props} />
-  </Canvas>
-);
-
-interface DotMatrixProps {
-  colors?: number[][];
-  opacities?: number[];
-  totalSize?: number;
-  dotSize?: number;
-  shader?: string;
-  center?: ("x" | "y")[];
-}
-
-const DotMatrix: React.FC<DotMatrixProps> = ({
-  colors = [[0, 0, 0]],
-  opacities = [0.04, 0.04, 0.04, 0.04, 0.04, 0.08, 0.08, 0.08, 0.08, 0.14],
-  totalSize = 20,
-  dotSize = 2,
-  shader = "",
-  center = ["x", "y"],
-}) => {
-  const uniforms = useMemo(() => {
-    let colorsArray = [
-      colors[0],
-      colors[0],
-      colors[0],
-      colors[0],
-      colors[0],
-      colors[0],
-    ];
-    if (colors.length === 2) {
-      colorsArray = [
-        colors[0],
-        colors[0],
-        colors[0],
-        colors[1],
-        colors[1],
-        colors[1],
-      ];
-    } else if (colors.length === 3) {
-      colorsArray = [
-        colors[0],
-        colors[0],
-        colors[1],
-        colors[1],
-        colors[2],
-        colors[2],
-      ];
-    }
-    return {
-      u_colors: {
-        value: colorsArray.map((c) => [c[0] / 255, c[1] / 255, c[2] / 255]),
-        type: "uniform3fv",
-      },
-      u_opacities: { value: opacities, type: "uniform1fv" },
-      u_total_size: { value: totalSize, type: "uniform1f" },
-      u_dot_size: { value: dotSize, type: "uniform1f" },
-    };
-  }, [colors, opacities, totalSize, dotSize]);
-
-  return (
-    <Shader
-      source={`
-        precision mediump float;
-        in vec2 fragCoord;
-
-        uniform float u_time;
-        uniform float u_opacities[10];
-        uniform vec3 u_colors[6];
-        uniform float u_total_size;
-        uniform float u_dot_size;
-        uniform vec2 u_resolution;
-        out vec4 fragColor;
-
-        float PHI = 1.61803398874989484820459;
-        float random(vec2 xy) {
-          return fract(tan(distance(xy * PHI, xy) * 0.5) * xy.x);
-        }
-
-        void main() {
-          vec2 st = fragCoord.xy;
-          ${
-            center.includes("x")
-              ? "st.x -= abs(floor((mod(u_resolution.x, u_total_size) - u_dot_size) * 0.5));"
-              : ""
-          }
-          ${
-            center.includes("y")
-              ? "st.y -= abs(floor((mod(u_resolution.y, u_total_size) - u_dot_size) * 0.5));"
-              : ""
-          }
-          float opacity = step(0.0, st.x);
-          opacity *= step(0.0, st.y);
-
-          vec2 cell = vec2(int(st.x / u_total_size), int(st.y / u_total_size));
-
-          float h1 = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-          float h2 = fract(sin(dot(cell, vec2(269.5, 183.3))) * 43758.5453);
-          float h3 = fract(sin(dot(cell, vec2(419.2, 371.9))) * 43758.5453);
-
-          // ~12% of dots are spark-capable; the rest stay at a dim constant base
-          float isSpark = step(0.88, h1);
-
-          float period = 5.0 + h2 * 8.0;
-          float t = mod(u_time + h3 * 97.3, period) / period;
-
-          // Fast rise (6% of cycle), smooth exponential-style decay (next 40%), then dark
-          float bright = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.06, 0.46, t));
-
-          float dimBase = 0.02 + h2 * 0.03;
-          float sparkAmp = 0.45 + h3 * 0.3;
-
-          opacity *= dimBase + isSpark * bright * sparkAmp;
-          opacity *= 1.0 - step(u_dot_size / u_total_size, fract(st.x / u_total_size));
-          opacity *= 1.0 - step(u_dot_size / u_total_size, fract(st.y / u_total_size));
-
-          vec3 color = u_colors[int(h1 * 6.0)];
-
-          fragColor = vec4(color, opacity);
-          ${shader}
-        }`}
-      uniforms={uniforms}
-    />
-  );
-};
-
-interface CanvasRevealEffectProps {
-  colors?: number[][];
-  dotSize?: number;
-  opacities?: number[];
-}
-
-export const CanvasRevealEffect: React.FC<CanvasRevealEffectProps> = ({
-  colors = [
-    [124, 31, 53],
-    [138, 90, 74],
-  ],
-  dotSize = 4,
-  opacities = [0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.2, 0.25],
-}) => {
-  return (
-    <div className="h-full w-full">
-      <DotMatrix
-        colors={colors}
-        dotSize={dotSize}
-        totalSize={dotSize * 2}
-        opacities={opacities}
-      />
-    </div>
-  );
-};
+import { APP_NAME } from "@/lib/brand";
 
 /* -------------------------------------------------------------------------- */
 /*  Icons (inline so we don't pull in an icon dependency)                       */
@@ -287,20 +33,13 @@ const Spinner = ({ className }: { className?: string }) => (
 );
 
 /* -------------------------------------------------------------------------- */
-/*  Top navbar (rounded pill) with a Login/Signup toggle                        */
+/*  Top bar with a Login/Signup toggle                        */
 /* -------------------------------------------------------------------------- */
 
 function MiniNavbar({ mode }: { mode: "login" | "signup" }) {
-  const [open, setOpen] = useState(false);
-  const links = [
-    { label: "About us", href: "/about" },
-    { label: "Company", href: "/company" },
-    { label: "Contact", href: "/contact" },
-  ];
-
   const pill = (active: boolean) =>
     cn(
-      "rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors",
+      "rounded-md px-4 py-1.5 text-[13px] font-medium transition-colors",
       active
         ? "bg-violet text-white"
         : "text-text2 hover:bg-violet-dim hover:text-text",
@@ -308,27 +47,15 @@ function MiniNavbar({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <header className="absolute left-1/2 top-4 z-20 w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2">
-      <nav className="relative flex items-center justify-between rounded-full border-[.5px] border-border bg-bg2/50 px-3 py-2 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-bg2/70 before:to-transparent">
+      <nav className="relative flex items-center justify-between rounded-md border border-border bg-bg2 px-3 py-2">
         <Link
           href="/"
-          className="pl-2 font-serif text-[17px] tracking-[-.01em] text-text"
+          className="pl-2"
         >
-          LangSpace
+          <Logo />
         </Link>
 
-        <div className="hidden items-center gap-5 md:flex">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="text-[13px] text-text3 transition-colors hover:text-text"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </div>
-
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="flex items-center gap-1">
           <Link href="/login" className={pill(mode === "login")}>
             Login
           </Link>
@@ -336,52 +63,7 @@ function MiniNavbar({ mode }: { mode: "login" | "signup" }) {
             Signup
           </Link>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle menu"
-          className="grid h-8 w-8 place-items-center rounded-full text-text2 hover:bg-violet-dim md:hidden"
-        >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
-            <path
-              d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"}
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
       </nav>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="mt-2 flex flex-col gap-1 rounded-2xl border-[.5px] border-border bg-bg2/90 p-3 backdrop-blur-md md:hidden"
-          >
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="rounded-lg px-3 py-2 text-[14px] text-text2 hover:bg-violet-dim hover:text-text"
-              >
-                {l.label}
-              </Link>
-            ))}
-            <div className="mt-1 flex gap-2">
-              <Link href="/login" className={cn(pill(mode === "login"), "flex-1 text-center")}>
-                Login
-              </Link>
-              <Link href="/signup" className={cn(pill(mode === "signup"), "flex-1 text-center")}>
-                Signup
-              </Link>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   );
 }
@@ -397,7 +79,7 @@ const stepVariants = {
 };
 
 const inputClass =
-  "w-full rounded-full border-[.5px] border-border bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet";
+  "w-full rounded-md border border-field bg-bg2 px-5 py-3 text-[14px] text-text outline-none transition-colors placeholder:text-text3 focus:border-violet";
 
 export default function SignInPage({
   mode,
@@ -427,12 +109,6 @@ export default function SignInPage({
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-bg px-6">
-      {/* Animated dot-matrix background */}
-      <div className="absolute inset-0 z-0">
-        <CanvasRevealEffect />
-        {/* Soft lavender glow so the centered text stays readable */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(250,246,236,0.92)_0%,rgba(250,246,236,0.45)_42%,rgba(250,246,236,0)_75%)]" />
-      </div>
 
       <MiniNavbar mode={mode} />
 
@@ -442,9 +118,9 @@ export default function SignInPage({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="font-serif text-[44px] leading-[1.05] tracking-[-.02em] text-text sm:text-[56px]"
+          className="font-serif font-semibold text-[44px] leading-[1.05] tracking-[-.02em] text-text sm:text-[56px]"
         >
-          {isLogin ? "Welcome back" : "Welcome to LangSpace"}
+          {isLogin ? "Welcome back" : `Welcome to ${APP_NAME}`}
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 12 }}
@@ -493,7 +169,7 @@ export default function SignInPage({
                   <button
                     type="submit"
                     aria-label="Continue"
-                    className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full bg-violet text-white transition-transform hover:scale-105 active:scale-95"
+                    className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-md bg-violet text-white transition-transform hover:scale-105 active:scale-95"
                   >
                     <ArrowRight className="h-4 w-4" />
                   </button>
@@ -552,7 +228,7 @@ export default function SignInPage({
                     type="submit"
                     disabled={pending}
                     aria-label={isLogin ? "Sign in" : "Create account"}
-                    className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full bg-violet text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
+                    className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-md bg-violet text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
                   >
                     {pending ? (
                       <Spinner className="h-4 w-4" />
@@ -575,7 +251,7 @@ export default function SignInPage({
                           onClick={() => setLevel(l)}
                           aria-pressed={level === l}
                           className={cn(
-                            "rounded-full border-[.5px] px-1 py-[7px] text-[12px] transition-colors",
+                            "rounded-md border-[.5px] px-1 py-[7px] text-[12px] transition-colors",
                             level === l
                               ? "border-violet-border bg-violet text-white"
                               : "border-border2 bg-bg2 text-text3 hover:text-text2",
@@ -591,7 +267,7 @@ export default function SignInPage({
                 {isLogin && (
                   <Link
                     href="/forgot-password"
-                    className="text-[12px] text-text3 transition-colors hover:text-violet"
+                    className="text-left text-[12px] text-text3 transition-colors hover:text-violet"
                   >
                     Forgot password?
                   </Link>
@@ -601,17 +277,17 @@ export default function SignInPage({
           </AnimatePresence>
 
           {passwordResetComplete && (
-            <div className="mt-3 rounded-full border-[.5px] border-border2 bg-violet-dim px-4 py-2 text-[12px] text-violet">
+            <div className="mt-3 rounded-md border-[.5px] border-border2 bg-violet-dim px-4 py-2 text-[12px] text-violet">
               Password updated. Sign in with your new password.
             </div>
           )}
           {state?.error && (
-            <div className="mt-3 rounded-full border-[.5px] border-rose-line bg-rose-dim px-4 py-2 text-[12px] text-rose">
+            <div className="mt-3 rounded-md border border-error-border bg-error-dim px-4 py-2 text-[12px] text-error">
               {state.error}
             </div>
           )}
           {state?.message && (
-            <div className="mt-3 rounded-full border-[.5px] border-border2 bg-violet-dim px-4 py-2 text-[12px] text-violet">
+            <div className="mt-3 rounded-md border-[.5px] border-border2 bg-violet-dim px-4 py-2 text-[12px] text-violet">
               {state.message}
             </div>
           )}

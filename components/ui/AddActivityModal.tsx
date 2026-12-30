@@ -59,7 +59,7 @@ export default function AddActivityModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(26,23,48,.3)] px-6 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(31,20,24,.35)] px-6 backdrop-blur-[3px]"
       onClick={onCancel}
     >
       <div
@@ -68,7 +68,7 @@ export default function AddActivityModal({
         aria-modal="true"
         aria-labelledby="add-activity-title"
         tabIndex={-1}
-        className="w-[320px] rounded-[20px] border-[.5px] border-border bg-bg2 p-6 shadow-[0_8px_40px_rgba(138,90,74,.15)] outline-none"
+        className="w-[320px] rounded-[20px] border-[.5px] border-border bg-bg2 p-6 shadow-float outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div

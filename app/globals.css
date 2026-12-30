@@ -4,48 +4,52 @@
    Tailwind turns each --color-* entry into utilities (text-text2, bg-rose-dim…).
    Some names are historical; read them as slots, not hues:
      rose, violet → burgundy, the only accent    cobalt → ink
-     indigo → burgundy, pressed                  green  → success
-     amber  → warning */
+     indigo → burgundy, pressed                  green  → correct
+     error  → mistake                            amber  → warning */
 @theme {
-  /* warm-grey neutrals: page, card, raised, track */
-  --color-bg: #f7f6f4;
+  /* white pages; pale pink is for quiet areas and hover, the last one for tracks */
+  --color-bg: #ffffff;
   --color-bg2: #ffffff;
-  --color-bg3: #efedea;
-  --color-bg4: #e4e1dc;
+  --color-bg3: #fdf3f5;
+  --color-bg4: #e6d5da;
 
-  /* text roles, all at least 4.9:1 on every surface above except the track */
-  --color-text: #1f1d1b;
-  --color-text2: #54504b;
-  --color-text3: #6b655f;
+  /* ink and soft ink */
+  --color-text: #1f1418;
+  --color-text2: #66545b;
+  --color-text3: #66545b;
 
-  --color-border: rgba(31, 29, 27, 0.16);
-  --color-border2: rgba(31, 29, 27, 0.1);
-  --color-border3: rgba(31, 29, 27, 0.06);
-  /* outline of a form field, and quiet chart bars: 3:1 against its surface */
-  --color-field: #8a847d;
+  /* dividers only: too faint to outline a field */
+  --color-border: #e6d5da;
+  --color-border2: #e6d5da;
+  --color-border3: #e6d5da;
+  /* outline of a form field */
+  --color-field: #66545b;
+  /* quiet chart bars, 3:1 against white */
+  --color-bar: #b9788b;
 
-  --color-rose: #7c1f35;
-  --color-rose-dim: rgba(124, 31, 53, 0.08);
-  --color-rose-line: rgba(124, 31, 53, 0.3);
-  --color-indigo: #5c1622;
+  --color-rose: #7a1533;
+  --color-rose-dim: #f8dde4;
+  --color-rose-line: #d3a3b1;
+  --color-indigo: #4c0b1f;
 
   --color-violet: var(--color-rose);
   --color-violet-dim: var(--color-rose-dim);
   --color-violet-border: var(--color-rose-line);
 
-  --color-cobalt: #2b2825;
-  --color-cobalt-dim: rgba(43, 40, 37, 0.07);
+  --color-cobalt: #1f1418;
+  --color-cobalt-dim: #fdf3f5;
 
-  /* meaning, never decoration; always paired with an icon or a word */
-  --color-error: #a83c14;
-  --color-error-dim: rgba(168, 60, 20, 0.08);
-  --color-error-border: rgba(168, 60, 20, 0.35);
-  --color-green: #4f6b3a;
-  --color-green-dim: rgba(79, 107, 58, 0.08);
-  --color-green-border: rgba(79, 107, 58, 0.35);
-  --color-amber: #80590c;
-  --color-amber-dim: rgba(128, 89, 12, 0.08);
-  --color-amber-border: rgba(128, 89, 12, 0.35);
+  /* meaning, never decoration; always paired with an icon or a word.
+     Warning text goes on white, not on pale pink (4.3:1). */
+  --color-error: #b23a00;
+  --color-error-dim: rgba(178, 58, 0, 0.07);
+  --color-error-border: rgba(178, 58, 0, 0.4);
+  --color-green: #0b6652;
+  --color-green-dim: rgba(11, 102, 82, 0.07);
+  --color-green-border: rgba(11, 102, 82, 0.4);
+  --color-amber: #8a6100;
+  --color-amber-dim: rgba(138, 97, 0, 0.07);
+  --color-amber-border: rgba(138, 97, 0, 0.4);
 
   /* titles · learner's texts and words · interface */
   --font-serif: var(--font-playfair), serif;
@@ -53,8 +57,9 @@
   --font-sans: var(--font-lato), sans-serif;
   --font-mono: var(--font-lato), sans-serif;
 
-  --shadow-card: 0 1px 2px rgba(31, 29, 27, 0.05);
-  --shadow-float: 0 8px 24px rgba(31, 29, 27, 0.1);
+  /* cards are a thin line, not a shadow */
+  --shadow-card: 0 0 #0000;
+  --shadow-float: 0 8px 24px rgba(31, 20, 24, 0.12);
 }
 
 /* Un-prefixed aliases used by the inline styles of the skill screens. */
@@ -72,6 +77,7 @@
   --border2: var(--color-border2);
   --border3: var(--color-border3);
   --field: var(--color-field);
+  --bar: var(--color-bar);
 
   --rose: var(--color-rose);
   --rose-dim: var(--color-rose-dim);
@@ -95,11 +101,11 @@
   --amber: var(--color-amber);
   --amber-dim: var(--color-amber-dim);
 
-  /* tag · control · control · card */
+  /* one corner size everywhere */
   --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
   --radius-full: 9999px;
 
   --shadow-sm: var(--shadow-card);
@@ -195,7 +201,7 @@ body {
   color: var(--rose);
 }
 .btn-soft:hover:not(:disabled) {
-  background: rgba(124, 31, 53, 0.14);
+  background: color-mix(in srgb, var(--rose-dim), var(--rose) 8%);
 }
 .btn-outline {
   background: var(--bg2);
@@ -213,24 +219,41 @@ body {
   background: var(--rose-dim);
 }
 
+/* ── LOGO ── (components/ui/Logo.tsx) */
+.logo {
+  display: inline-flex;
+  align-items: baseline;
+  font: 600 24px/1 var(--font-serif);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--rose);
+}
+.logo i {
+  align-self: stretch;
+  width: 2px;
+  margin: -0.16em 0.11em -0.2em 0.13em;
+  background: currentColor;
+  opacity: 0.55;
+}
+
 /* ── WORD MARK ── (components/ui/WordMark.tsx)
-   The pen line under a saved word. Dots = new, half inked = reviewing, fully
-   inked = mastered. The ink is one full-length stroke revealed by clip-path, so
-   a stage change can be animated without touching the layout. */
+   The pen line under a saved word: dotted = new, half filled = reviewing,
+   solid = mastered. */
 .word-mark {
   position: relative;
   display: inline-block;
   max-width: 100%;
-  padding-bottom: 6px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .word-mark svg {
   position: absolute;
   left: 0;
-  bottom: 0;
+  bottom: -0.3em;
   width: 100%;
-  height: 6px;
+  height: 0.42em;
   overflow: visible;
+  pointer-events: none;
   fill: none;
   stroke: var(--rose);
   stroke-linecap: round;
@@ -238,22 +261,60 @@ body {
 .word-mark path {
   vector-effect: non-scaling-stroke;
 }
-.word-mark-dots {
-  stroke-width: 2px;
-  stroke-dasharray: 0 5;
-}
-.word-mark-ink {
+.word-mark .dots {
   stroke-width: 3px;
-  clip-path: inset(-4px 100% -4px -4px);
+  stroke-dasharray: 0 7;
 }
-.word-mark[data-stage="reviewing"] .word-mark-ink {
-  clip-path: inset(-4px 50% -4px -4px);
+.word-mark .thin {
+  stroke-width: 1.5px;
 }
-.word-mark[data-stage="mastered"] .word-mark-ink {
-  clip-path: inset(-4px -4px -4px -4px);
+.word-mark .thick {
+  stroke-width: 4.5px;
 }
-.word-mark[data-stage="mastered"] .word-mark-dots {
-  visibility: hidden;
+.word-mark[data-draw] svg {
+  animation: word-mark-pen 0.32s cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes word-mark-pen {
+  from {
+    clip-path: inset(-6px 100% -6px -4px);
+  }
+  to {
+    clip-path: inset(-6px -6px -6px -4px);
+  }
+}
+
+/* Text on several lines. The lines share one underline, laid end to end, so
+   "half filled" is half of the whole phrase. The images are flat color; CSS has
+   no other way to give an underline a length. */
+.word-mark[data-wraps] {
+  line-height: 1.75;
+}
+.word-mark[data-wraps] .word-mark-text {
+  padding-bottom: 0.2em;
+  background-repeat: no-repeat;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+}
+.word-mark[data-wraps][data-stage="new"] .word-mark-text {
+  background-image: radial-gradient(circle, var(--rose) 1.5px, transparent 1.75px);
+  background-position: 0 100%;
+  background-size: 7px 4px;
+  background-repeat: repeat-x;
+}
+.word-mark[data-wraps][data-stage="reviewing"] .word-mark-text {
+  background-image:
+    linear-gradient(var(--rose), var(--rose)), linear-gradient(var(--rose), var(--rose));
+  background-position:
+    0 100%,
+    0 calc(100% - 1px);
+  background-size:
+    50% 4px,
+    100% 1.5px;
+}
+.word-mark[data-wraps][data-stage="mastered"] .word-mark-text {
+  background-image: linear-gradient(var(--rose), var(--rose));
+  background-position: 0 100%;
+  background-size: 100% 4px;
 }
 
 /* Results that arrive after an action (a definition, a verdict) fade in. */

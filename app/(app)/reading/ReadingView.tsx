@@ -20,6 +20,7 @@ import { addWord } from "@/app/(app)/_actions/vocab";
 import { recordSkillCompletion } from "@/app/(app)/_actions/planner";
 import { recordSession } from "@/app/(app)/_actions/progress";
 import { LEVELS, type Level } from "@/lib/data/topics";
+import { APP_NAME } from "@/lib/brand";
 
 const SAMPLE =
   "The old trees stood like sentinels, their roots threading deep into the earth. Sunlight filtered through the canopy in narrow beams, catching dust motes suspended in the still air. A wistful silence blanketed the forest floor, broken only by the occasional creak of branches overhead.\n\nFor centuries these trees had witnessed the passage of seasons — each ring of growth a quiet record of drought and flood, of austere winters and abundant springs. They asked nothing and gave everything: shelter, oxygen, the slow accumulation of leaf into soil.\n\nTo stand among them was to feel simultaneously ephemeral and rooted — as though the forest absorbed your smallness and returned it to you as belonging.";
@@ -99,7 +100,7 @@ function PasteCard({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={5000}
-            placeholder="Paste any article, essay, short story, or paragraph here. LangSpace will generate a CEFR-calibrated comprehension quiz and let you explore vocabulary as you read…"
+            placeholder={`Paste any article, essay, short story, or paragraph here. ${APP_NAME} will generate a CEFR-calibrated comprehension quiz and let you explore vocabulary as you read…`}
             style={{ width: "100%", minHeight: 96, border: 0, outline: 0, resize: "vertical", padding: "16px 18px", boxSizing: "border-box", fontFamily: "var(--font-sans)", fontSize: 14, lineHeight: 1.6, color: "var(--text)", background: "transparent" }}
           />
         </div>
@@ -393,7 +394,7 @@ export default function ReadingView({ userLevel }: { userLevel: Level }) {
       onClick={() => setSel(null)}
     >
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "var(--text3)", marginBottom: 6 }}>Reading</div>
-      <h1 style={{ fontFamily: "var(--font-serif)", fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
+      <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: 36, color: "var(--text)", marginBottom: 24 }}>
         Read, understand, <em style={{ fontStyle: "italic", color: "var(--rose)" }}>explore.</em>
       </h1>
 

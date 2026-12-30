@@ -10,9 +10,8 @@ export type DashboardStats = {
   streak: number;
 };
 
-export type BarColor = "violet" | "cobalt" | "rose" | "dim";
-
-export type WeeklyBar = { day: string; height: number; color: BarColor };
+/** `count` is the tasks completed that day; `level` is how full its bar is, 0–1. */
+export type WeeklyBar = { day: string; level: number; count: number };
 
 export type WeeklyActivity = {
   bars: WeeklyBar[];
@@ -35,13 +34,13 @@ const FALLBACK_STATS: DashboardStats = {
 
 const FALLBACK_WEEKLY: WeeklyActivity = {
   bars: [
-    { day: "Mon", height: 52, color: "cobalt" },
-    { day: "Tue", height: 78, color: "violet" },
-    { day: "Wed", height: 24, color: "cobalt" },
-    { day: "Thu", height: 62, color: "violet" },
-    { day: "Fri", height: 68, color: "violet" },
-    { day: "Sat", height: 82, color: "violet" },
-    { day: "Sun", height: 0, color: "dim" },
+    { day: "Mon", level: 0.6, count: 3 },
+    { day: "Tue", level: 1, count: 5 },
+    { day: "Wed", level: 0.2, count: 1 },
+    { day: "Thu", level: 0.8, count: 4 },
+    { day: "Fri", level: 0.8, count: 4 },
+    { day: "Sat", level: 1, count: 5 },
+    { day: "Sun", level: 0, count: 0 },
   ],
   percentComplete: 64,
   rangeLabel: "May 27 – Jun 3",
@@ -55,9 +54,6 @@ const ZERO_STATS: DashboardStats = {
   wordsThisWeek: 0,
   streak: 0,
 };
-
-/** Bar height in px for the 90px chart; a full day maps to ~82px. */
-const MAX_BAR_PX = 82;
 
 /** Completed tasks in a single day that fill a bar to full height. */
 const TASKS_FOR_FULL_BAR = 5;
@@ -139,7 +135,7 @@ export async function getWeeklyActivity(): Promise<WeeklyActivity> {
   const rangeLabel = weekRangeLabel(monday);
 
   const zeroWeek: WeeklyActivity = {
-    bars: days.map((d) => ({ day: d.label, height: 0, color: "dim" })),
+    bars: days.map((d) => ({ day: d.label, level: 0, count: 0 })),
     percentComplete: 0,
     rangeLabel,
   };
@@ -166,12 +162,7 @@ export async function getWeeklyActivity(): Promise<WeeklyActivity> {
 
     const bars: WeeklyBar[] = days.map((d) => {
       const count = perDay.get(d.key) ?? 0;
-      const ratio = Math.min(1, count / TASKS_FOR_FULL_BAR);
-      return {
-        day: d.label,
-        height: Math.round(ratio * MAX_BAR_PX),
-        color: count === 0 ? "dim" : ratio >= 0.5 ? "violet" : "cobalt",
-      };
+      return { day: d.label, level: Math.min(1, count / TASKS_FOR_FULL_BAR), count };
     });
 
     // Weekly plan % = completed sessions (capped per section) / total target.

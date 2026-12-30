@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -63,19 +63,20 @@ function MenuPanel({
           <Link
             key={label}
             href={href}
+            aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={[
-              "flex items-center gap-[10px] rounded-[3px] px-3 py-[9px] text-[13px] transition-colors duration-150",
-              "[&_svg]:size-[17px] [&_svg]:shrink-0",
+              "flex items-center gap-3 min-h-11 rounded-md px-3 text-sm transition-colors duration-150",
+              "[&_svg]:size-[18px] [&_svg]:shrink-0",
               active
-                ? "bg-blush text-rose [&_svg]:opacity-100"
-                : "text-text2 [&_svg]:opacity-70 hover:bg-bg3 hover:text-text",
+                ? "bg-rose-dim font-bold text-rose"
+                : "text-text2 hover:bg-bg3 hover:text-text",
             ].join(" ")}
           >
             <ItemIcon />
             {label}
             {badge && (
-              <span className="ml-auto rounded-full border border-rose-line bg-rose-dim px-[7px] py-px font-mono text-[9px] text-rose">
+              <span className="ml-auto text-xs font-normal tabular-nums text-text3">
                 {badge}
               </span>
             )}
@@ -101,26 +102,27 @@ function ProfilePanel({
   const settingsActive = isActiveHref(pathname, "/settings");
   return (
     <div className="flex flex-col gap-px">
-      <div className="mb-1 flex items-center gap-[10px] border-b-[.5px] border-border2 px-3 pb-3 pt-1">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-[3px] bg-cobalt font-serif text-[15px] text-bg">
+      <div className="mb-1 flex items-center gap-3 border-b border-border2 px-3 pb-3 pt-2">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-bg3 text-base text-text">
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-serif text-[15px] text-text">{userName}</div>
-          <div className="font-mono text-[9px] uppercase tracking-[.12em] text-text3">
+          <div className="truncate text-base text-text">{userName}</div>
+          <div className="text-xs text-text3">
             {userLevel} learner
           </div>
         </div>
       </div>
       <Link
         href="/settings"
+        aria-current={settingsActive ? "page" : undefined}
         onClick={onNavigate}
         className={[
-          "flex items-center gap-[10px] rounded-[3px] px-3 py-[9px] text-[13px] transition-colors duration-150",
-          "[&_svg]:size-[17px] [&_svg]:shrink-0",
+          "flex items-center gap-3 min-h-11 rounded-md px-3 text-sm transition-colors duration-150",
+          "[&_svg]:size-[18px] [&_svg]:shrink-0",
           settingsActive
-            ? "bg-blush text-rose [&_svg]:opacity-100"
-            : "text-text2 [&_svg]:opacity-70 hover:bg-bg3 hover:text-text",
+            ? "bg-rose-dim font-bold text-rose"
+            : "text-text2 hover:bg-bg3 hover:text-text",
         ].join(" ")}
       >
         <SettingsIcon />
@@ -129,7 +131,7 @@ function ProfilePanel({
       <form action={signOut}>
         <button
           type="submit"
-          className="flex w-full items-center gap-[10px] rounded-[3px] px-3 py-[9px] text-[13px] text-text2 transition-colors duration-150 hover:bg-bg3 hover:text-rose [&_svg]:size-[17px] [&_svg]:shrink-0 [&_svg]:opacity-70 hover:[&_svg]:opacity-100"
+          className="flex w-full items-center gap-3 min-h-11 rounded-md px-3 text-sm text-text2 transition-colors duration-150 hover:bg-bg3 hover:text-rose [&_svg]:size-[18px] [&_svg]:shrink-0"
         >
           <LogOutIcon />
           Sign out
@@ -174,7 +176,11 @@ export default function BottomNav({
         setOpen(null);
       }
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      navRef.current?.querySelector<HTMLElement>(`[data-tab="${open}"]`)?.focus();
+    };
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -196,72 +202,72 @@ export default function BottomNav({
     return false;
   };
 
+  // Rendered right after its button, so Tab moves from the button into the menu.
+  const panel = (
+    <div
+      id="nav-menu"
+      className="absolute bottom-[calc(100%+8px)] left-1/2 w-60 -translate-x-1/2 rounded-xl border border-border2 bg-bg2 p-1 shadow-float"
+    >
+      {open === "skills" && (
+        <MenuPanel
+          items={skillsMenu}
+          pathname={pathname}
+          onNavigate={() => setOpen(null)}
+        />
+      )}
+      {open === "practice" && (
+        <MenuPanel
+          items={practiceItems}
+          pathname={pathname}
+          onNavigate={() => setOpen(null)}
+        />
+      )}
+      {open === "profile" && (
+        <ProfilePanel
+          userName={userName}
+          userLevel={userLevel}
+          pathname={pathname}
+          onNavigate={() => setOpen(null)}
+        />
+      )}
+    </div>
+  );
+
   return (
     <div
       ref={navRef}
-      className="fixed bottom-6 left-1/2 z-[100] -translate-x-1/2"
+      className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[100] -translate-x-1/2"
     >
-      {open && (
-        <div className="absolute bottom-[calc(100%+10px)] left-1/2 w-[230px] -translate-x-1/2 rounded-[4px] border border-border2 bg-bg2 p-[6px] shadow-modal">
-          {open === "skills" && (
-            <MenuPanel
-              items={skillsMenu}
-              pathname={pathname}
-              onNavigate={() => setOpen(null)}
-            />
-          )}
-          {open === "practice" && (
-            <MenuPanel
-              items={practiceItems}
-              pathname={pathname}
-              onNavigate={() => setOpen(null)}
-            />
-          )}
-          {open === "profile" && (
-            <ProfilePanel
-              userName={userName}
-              userLevel={userLevel}
-              pathname={pathname}
-              onNavigate={() => setOpen(null)}
-            />
-          )}
-        </div>
-      )}
-
-      <nav className="flex gap-[3px] rounded-[4px] border border-border2 bg-bg2 p-[5px] shadow-card">
+      <nav aria-label="Main" className="flex gap-1 rounded-xl border border-border2 bg-bg2 p-1 shadow-float">
         {tabs.map((tab) => {
           const { key, label, icon: TabIcon, href, menu } = tab;
           const active = isTabActive(tab);
           const className = [
-            "relative flex items-center gap-[7px] rounded-[3px] px-[12px] py-[9px] transition-colors duration-150 sm:px-[14px]",
-            "font-mono text-[10px] uppercase tracking-[.14em]",
-            "[&_svg]:size-[16px]",
-            active
-              ? "bg-cobalt text-bg"
-              : "text-text3 hover:bg-bg3 hover:text-text2",
+            "flex min-h-12 min-w-[68px] flex-col items-center justify-center gap-1 rounded-md px-2 text-xs transition-colors duration-150",
+            "sm:min-h-11 sm:min-w-0 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm",
+            "[&_svg]:size-[18px]",
+            active ? "bg-rose-dim font-bold text-rose" : "text-text2 hover:bg-bg3 hover:text-text",
           ].join(" ");
-          // letterspaced mono labels overflow 375px, so phones get icons only
-          const labelClass = "hidden sm:inline";
 
           if (menu) {
             return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setOpen((v) => (v === key ? null : key))}
-                aria-expanded={open === key}
-                className={className}
-                aria-label={label}
-              >
-                <TabIcon />
-                <span className={labelClass}>{label}</span>
-                <ChevronUpIcon
-                  className={[
-                    "!size-[12px] opacity-50 transition-transform duration-200",
-                    open === key ? "" : "rotate-180",
-                  ].join(" ")}
-                />
-              </button>
+              <Fragment key={key}>
+                <button
+                  type="button"
+                  data-tab={key}
+                  onClick={() => setOpen((v) => (v === key ? null : key))}
+                  aria-expanded={open === key}
+                  aria-controls={open === key ? "nav-menu" : undefined}
+                  className={className}
+                >
+                  <TabIcon />
+                  {label}
+                  <ChevronUpIcon
+                    className={`!hidden !size-4 sm:!block ${open === key ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {open === key && panel}
+              </Fragment>
             );
           }
 
@@ -269,12 +275,12 @@ export default function BottomNav({
             <Link
               key={key}
               href={href!}
+              aria-current={pathname === href ? "page" : undefined}
               onClick={() => setOpen(null)}
               className={className}
-              aria-label={label}
             >
               <TabIcon />
-              <span className={labelClass}>{label}</span>
+              {label}
             </Link>
           );
         })}

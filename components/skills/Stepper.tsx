@@ -1,63 +1,33 @@
-"use client";
-
-import { Fragment } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export type Step = { key: string; label: string; icon: IconName };
 
-/**
- * The 4-step progress header shared by every skill screen. Completed steps show
- * a green check; the active step is violet on a violet-dim pill; later steps are
- * muted.
- */
+/** The progress header of a skill screen: numbered steps, a check once done. */
 export function Stepper({ steps, current }: { steps: Step[]; current: number }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-        flexWrap: "wrap",
-        marginBottom: 30,
-      }}
-    >
+    <ol className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-3">
       {steps.map((s, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <Fragment key={s.key}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 7,
-                padding: "6px 13px",
-                borderRadius: "var(--radius-full)",
-                background: active ? "var(--violet-dim)" : "transparent",
-                color: active ? "var(--violet)" : done ? "var(--text2)" : "var(--text3)",
-                fontSize: 12.5,
-                fontWeight: active ? 600 : 400,
-              }}
+          <li
+            key={s.key}
+            aria-current={active ? "step" : undefined}
+            className={`flex items-center gap-2 text-sm ${active ? "font-bold text-text" : "text-text3"}`}
+          >
+            <span
+              className={[
+                "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
+                active ? "border-rose bg-rose text-white" : done ? "border-green text-green" : "border-field",
+              ].join(" ")}
             >
-              <Icon
-                name={done ? "check" : s.icon}
-                size={14}
-                style={{
-                  color: done
-                    ? "var(--green)"
-                    : active
-                      ? "var(--violet)"
-                      : "var(--text3)",
-                }}
-              />
-              {s.label}
-            </div>
-            {i < steps.length - 1 && (
-              <div style={{ width: 34, height: ".5px", background: "var(--border)" }} />
-            )}
-          </Fragment>
+              {done ? <Icon name="check" size={14} /> : i + 1}
+            </span>
+            {s.label}
+            {done && <span className="sr-only">, done</span>}
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

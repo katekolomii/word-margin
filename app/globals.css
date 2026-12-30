@@ -1,118 +1,68 @@
 @import "tailwindcss";
 
-/* ── DESIGN TOKENS ──
-   Mirrors the :root palette from the design reference. Tailwind v4 turns each
-   --color-* entry into utilities (bg-*, text-*, border-*), so e.g. --color-text2
-   becomes `text-text2`, --color-rose-dim becomes `bg-rose-dim`, etc. */
-/* NOTE: token *names* are historical (rose/violet/cobalt/indigo). The palette is
-   now warm editorial — cream paper, burgundy, espresso. Names kept so the ~8k
-   lines of screens referencing them keep working; read them as slots, not hues:
-     rose   → burgundy (primary accent)   cobalt → espresso (dark panel)
-     violet → clay (secondary accent)     indigo → oxblood (deep accent)
-     green  → olive                       amber  → ochre */
+/* ── DESIGN TOKENS ── see design.md
+   Tailwind turns each --color-* entry into utilities (text-text2, bg-rose-dim…).
+   Some names are historical; read them as slots, not hues:
+     rose, violet → burgundy, the only accent    cobalt → ink
+     indigo → burgundy, pressed                  green  → success
+     amber  → warning */
 @theme {
-  --color-bg: #faf6ec;
-  --color-bg2: #fffcf5;
-  --color-bg3: #f4ecdc;
-  --color-bg4: #ebe1cd;
-  --color-bg5: #ddd0b7;
+  /* warm-grey neutrals: page, card, raised, track */
+  --color-bg: #f7f6f4;
+  --color-bg2: #ffffff;
+  --color-bg3: #efedea;
+  --color-bg4: #e4e1dc;
 
-  /* paper accent panels straight off the reference collages */
-  --color-blush: #f2dcdf;
-  --color-blush-deep: #e7c6cc;
-  --color-powder: #c4d6e7;
-  --color-butter: #f3e4b4;
+  /* text roles, all at least 4.9:1 on every surface above except the track */
+  --color-text: #1f1d1b;
+  --color-text2: #54504b;
+  --color-text3: #6b655f;
+
+  --color-border: rgba(31, 29, 27, 0.16);
+  --color-border2: rgba(31, 29, 27, 0.1);
+  --color-border3: rgba(31, 29, 27, 0.06);
+  /* outline of a form field, and quiet chart bars: 3:1 against its surface */
+  --color-field: #8a847d;
 
   --color-rose: #7c1f35;
   --color-rose-dim: rgba(124, 31, 53, 0.08);
-  --color-rose-line: rgba(124, 31, 53, 0.22);
-
-  --color-violet: #8a5a4a;
-  --color-violet-dim: rgba(138, 90, 74, 0.09);
-
-  --color-cobalt: #2e2621;
-  --color-cobalt-dim: rgba(46, 38, 33, 0.07);
-
+  --color-rose-line: rgba(124, 31, 53, 0.3);
   --color-indigo: #5c1622;
-  --color-indigo-dim: rgba(92, 22, 34, 0.08);
-  --color-navy: #241e1a;
 
-  --color-green: #7d7f52;
-  --color-green-dim: rgba(125, 127, 82, 0.1);
-  --color-green-border: rgba(125, 127, 82, 0.3);
+  --color-violet: var(--color-rose);
+  --color-violet-dim: var(--color-rose-dim);
+  --color-violet-border: var(--color-rose-line);
 
-  --color-amber: #b8913f;
-  --color-amber-dim: rgba(184, 145, 63, 0.1);
+  --color-cobalt: #2b2825;
+  --color-cobalt-dim: rgba(43, 40, 37, 0.07);
 
-  --color-violet-border: rgba(138, 90, 74, 0.3);
+  /* meaning, never decoration; always paired with an icon or a word */
+  --color-error: #a83c14;
+  --color-error-dim: rgba(168, 60, 20, 0.08);
+  --color-error-border: rgba(168, 60, 20, 0.35);
+  --color-green: #4f6b3a;
+  --color-green-dim: rgba(79, 107, 58, 0.08);
+  --color-green-border: rgba(79, 107, 58, 0.35);
+  --color-amber: #80590c;
+  --color-amber-dim: rgba(128, 89, 12, 0.08);
+  --color-amber-border: rgba(128, 89, 12, 0.35);
 
-  --color-text: #241e1a;
-  --color-text2: #6b5d52;
-  --color-text3: #a49485;
-
-  --color-border: rgba(64, 48, 38, 0.2);
-  --color-border2: rgba(64, 48, 38, 0.12);
-  --color-border3: rgba(64, 48, 38, 0.06);
-
-  /* fonts wired up by next/font in the root layout */
+  /* titles · learner's texts and words · interface */
   --font-serif: var(--font-playfair), serif;
+  --font-reading: var(--font-literata), Georgia, serif;
   --font-sans: var(--font-lato), sans-serif;
-  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
+  --font-mono: var(--font-lato), sans-serif;
 
-  --shadow-card: 0 1px 2px rgba(74, 56, 44, 0.06), 0 8px 24px rgba(74, 56, 44, 0.06);
-
-  --animate-fade-up: fadeUp 0.5s ease both;
+  --shadow-card: 0 1px 2px rgba(31, 29, 27, 0.05);
+  --shadow-float: 0 8px 24px rgba(31, 29, 27, 0.1);
 }
 
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ── DESIGN-SYSTEM TOKEN BRIDGE ──
-   The skill screens (ported from the LangSpace Design System) reference
-   un-prefixed token names + radii/shadow/motion/weight tokens. Their values are
-   identical to the @theme palette above, so we alias rather than duplicate. */
+/* Un-prefixed aliases used by the inline styles of the skill screens. */
 :root {
   --bg: var(--color-bg);
   --bg2: var(--color-bg2);
   --bg3: var(--color-bg3);
   --bg4: var(--color-bg4);
-  --bg5: var(--color-bg5);
-
-  --blush: var(--color-blush);
-  --blush-deep: var(--color-blush-deep);
-  --powder: var(--color-powder);
-  --butter: var(--color-butter);
-
-  --rose: var(--color-rose);
-  --rose-dim: var(--color-rose-dim);
-  --rose-line: var(--color-rose-line);
-  --rose-border: rgba(124, 31, 53, 0.3);
-
-  --violet: var(--color-violet);
-  --violet-dim: var(--color-violet-dim);
-  --violet-border: var(--color-violet-border);
-
-  --cobalt: var(--color-cobalt);
-  --cobalt-dim: var(--color-cobalt-dim);
-
-  --indigo: var(--color-indigo);
-  --indigo-dim: var(--color-indigo-dim);
-  --navy: var(--color-navy);
-
-  --green: var(--color-green);
-  --green-dim: var(--color-green-dim);
-  --green-border: var(--color-green-border);
-
-  --amber: var(--color-amber);
-  --amber-dim: var(--color-amber-dim);
 
   --text: var(--color-text);
   --text2: var(--color-text2);
@@ -121,39 +71,51 @@
   --border: var(--color-border);
   --border2: var(--color-border2);
   --border3: var(--color-border3);
+  --field: var(--color-field);
 
-  /* corner radii — flattened toward "cut paper"; pills stay pills */
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 5px;
-  --radius-xl: 6px;
-  --radius-2xl: 8px;
-  --radius-pill: 22px;
+  --rose: var(--color-rose);
+  --rose-dim: var(--color-rose-dim);
+  --rose-line: var(--color-rose-line);
+  --rose-border: var(--color-rose-line);
+  --indigo: var(--color-indigo);
+
+  --violet: var(--color-violet);
+  --violet-dim: var(--color-violet-dim);
+  --violet-border: var(--color-violet-border);
+
+  --cobalt: var(--color-cobalt);
+  --cobalt-dim: var(--color-cobalt-dim);
+
+  --error: var(--color-error);
+  --error-dim: var(--color-error-dim);
+  --error-border: var(--color-error-border);
+  --green: var(--color-green);
+  --green-dim: var(--color-green-dim);
+  --green-border: var(--color-green-border);
+  --amber: var(--color-amber);
+  --amber-dim: var(--color-amber-dim);
+
+  /* tag · control · control · card */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
 
-  /* shadows — warm, low, like paper lifting off paper */
-  --shadow-card: 0 1px 2px rgba(74, 56, 44, 0.06), 0 8px 24px rgba(74, 56, 44, 0.06);
-  --shadow-sm: 0 1px 2px rgba(74, 56, 44, 0.06), 0 8px 24px rgba(74, 56, 44, 0.06);
-  --shadow-modal: 0 12px 48px rgba(74, 56, 44, 0.18);
-  --shadow-lg: 0 12px 48px rgba(74, 56, 44, 0.18);
-  --shadow-glow: 0 0 8px 1px rgba(124, 31, 53, 0.25);
+  --shadow-sm: var(--shadow-card);
+  --shadow-modal: var(--shadow-float);
 
-  /* motion */
-  --ease: ease;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 0.15s;
   --dur-base: 0.2s;
-  --dur-slow: 0.5s;
 
-  /* weights */
-  --weight-light: 300;
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-bold: 700;
+  /* space kept clear for the fixed bottom navigation */
+  --nav-clearance: 112px;
 }
 
 html {
-  scroll-behavior: smooth;
+  /* a focused control is never scrolled underneath the bottom navigation */
+  scroll-padding-bottom: var(--nav-clearance);
 }
 
 body {
@@ -164,148 +126,144 @@ body {
   overflow-x: hidden;
 }
 
-/* Paper grain: two low-opacity noise layers so flat cream reads as stock, not
-   as a flat fill. Fixed + pointer-events-none so it never intercepts input. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.5;
-  /* inner parens percent-encoded: a literal `url(` inside the string trips
-     some CSS parsers. They decode back to ( ) before the SVG is parsed. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23n%29' opacity='0.16'/%3E%3C/svg%3E");
+/* !important: several fields still switch their outline off inline. */
+:focus-visible {
+  outline: 2px solid var(--color-rose) !important;
+  outline-offset: 2px;
 }
 
-/* ── EDITORIAL PRIMITIVES ──
-   Small vocabulary shared by every screen, matching the reference collages. */
-
-/* Letterspaced mono caps — the "PART 2" / "@HANDLE" corner label. */
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text3);
+/* Below 16px, iOS zooms the page when a field gets focus. */
+@media (max-width: 639px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
-/* Eyebrow with the hairline that runs off to the edge of its container. */
-.eyebrow-rule {
-  display: flex;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── BUTTONS ── (components/skills/Button.tsx) */
+.btn {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-}
-.eyebrow-rule::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border2);
-}
-
-/* Flat paper card: hairline border, near-square corners, warm lift. */
-.paper {
-  background: var(--bg2);
-  border: 1px solid var(--border2);
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
-
-/* Manila folder: a tab notched onto the top-left of a paper panel. */
-.folder {
-  position: relative;
-  margin-top: 26px;
+.btn-sm {
+  min-height: 36px;
+  padding: 4px 12px;
 }
-.folder-tab {
-  position: absolute;
-  top: -25px;
-  left: 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 26px;
-  padding: 0 20px 0 16px;
-  border: 1px solid var(--border2);
-  border-bottom: none;
-  border-radius: 7px 12px 0 0;
-  background: inherit;
-  /* angled right edge, like a cut file tab */
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
-
-/* Washi tape strip for pinning things down. */
-.tape {
-  position: absolute;
-  width: 74px;
-  height: 22px;
-  background: rgba(243, 228, 180, 0.75);
-  border-left: 1px dashed rgba(120, 95, 45, 0.18);
-  border-right: 1px dashed rgba(120, 95, 45, 0.18);
-  box-shadow: 0 1px 3px rgba(74, 56, 44, 0.12);
-  pointer-events: none;
+.btn-primary {
+  background: var(--rose);
+  color: #fff;
 }
-
-/* Polaroid / snapshot: pinned at a slight angle, straightens on hover. Tilt is a
-   var, not an inline transform, so the hover rule can actually override it. */
-.snapshot {
+.btn-primary:hover:not(:disabled) {
+  background: var(--indigo);
+}
+.btn-soft {
+  background: var(--rose-dim);
+  color: var(--rose);
+}
+.btn-soft:hover:not(:disabled) {
+  background: rgba(124, 31, 53, 0.14);
+}
+.btn-outline {
   background: var(--bg2);
-  border: 1px solid var(--border2);
-  box-shadow: var(--shadow-card);
-  transform: rotate(var(--tilt, 0deg));
-  transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+  border-color: var(--field);
+  color: var(--text);
 }
-.snapshot:hover {
-  transform: rotate(0deg) translateY(-3px);
-  box-shadow: var(--shadow-modal);
+.btn-outline:hover:not(:disabled) {
+  background: var(--bg3);
 }
-@media (prefers-reduced-motion: reduce) {
-  .snapshot {
-    transform: none;
-  }
+.btn-ghost {
+  background: transparent;
+  color: var(--rose);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--rose-dim);
 }
 
-/* Scrolling ticker strip (reference 3's services band). */
-.marquee {
-  overflow: hidden;
-  white-space: nowrap;
+/* ── WORD MARK ── (components/ui/WordMark.tsx)
+   The pen line under a saved word. Dots = new, half inked = reviewing, fully
+   inked = mastered. The ink is one full-length stroke revealed by clip-path, so
+   a stage change can be animated without touching the layout. */
+.word-mark {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding-bottom: 6px;
+  overflow-wrap: anywhere;
 }
-.marquee-track {
-  display: inline-flex;
-  animation: marquee 38s linear infinite;
+.word-mark svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--rose);
+  stroke-linecap: round;
 }
-@keyframes marquee {
+.word-mark path {
+  vector-effect: non-scaling-stroke;
+}
+.word-mark-dots {
+  stroke-width: 2px;
+  stroke-dasharray: 0 5;
+}
+.word-mark-ink {
+  stroke-width: 3px;
+  clip-path: inset(-4px 100% -4px -4px);
+}
+.word-mark[data-stage="reviewing"] .word-mark-ink {
+  clip-path: inset(-4px 50% -4px -4px);
+}
+.word-mark[data-stage="mastered"] .word-mark-ink {
+  clip-path: inset(-4px -4px -4px -4px);
+}
+.word-mark[data-stage="mastered"] .word-mark-dots {
+  visibility: hidden;
+}
+
+/* Results that arrive after an action (a definition, a verdict) fade in. */
+@keyframes fadeIn {
   from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
+    opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-  }
-}
-
-/* Staggered page-entry animation, matching the reference's per-section delays. */
 .anim-fade-up {
-  animation: var(--animate-fade-up);
-}
-.anim-d1 {
-  animation: fadeUp 0.5s ease 0.08s both;
-}
-.anim-d2 {
-  animation: fadeUp 0.5s ease 0.16s both;
-}
-.anim-d3 {
-  animation: fadeUp 0.5s ease 0.22s both;
-}
-.anim-d4 {
-  animation: fadeUp 0.5s ease 0.28s both;
-}
-.anim-d5 {
-  animation: fadeUp 0.5s ease 0.34s both;
+  animation: fadeIn var(--dur-base) var(--ease);
 }
 
 /* Loading spinner + typing dots used by the skill screens. */

@@ -6,7 +6,8 @@ import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { getUser } from "@/lib/firebase/auth";
 import { LEARNING_LANGUAGE } from "@/lib/languages";
 import type { VocabStatus, VocabSrs } from "@/lib/vocab";
-import { defaultSrs, srsToStatus } from "@/lib/flashcards/srs";
+import { defaultSrs, type SrsRating } from "@/lib/flashcards/srs";
+import { afterAnswer } from "@/lib/flashcards/stage";
 
 export type ActionResult = { ok: boolean; error?: string };
 
@@ -86,7 +87,7 @@ export async function addWord(input: NewWord): Promise<ActionResult & { id?: str
   }
 }
 
-/** Update a word's learning status (new → reviewing → mastered). */
+/** Set a word's stage by hand. The count of right answers starts again. */
 export async function setWordStatus(
   id: string,
   status: VocabStatus,
@@ -103,7 +104,7 @@ export async function setWordStatus(
     if (!snap.exists || snap.data()?.userId !== user.uid) {
       return { ok: false, error: "Word not found." };
     }
-    await ref.update({ status });
+    await ref.update({ status, gotItCount: FieldValue.delete(), gotItDay: FieldValue.delete() });
     revalidatePath("/");
     revalidatePath("/words");
     revalidatePath("/review");
@@ -227,26 +228,38 @@ export async function setWordTags(
   }
 }
 
-/** Update spaced-repetition fields after an Anki-style review. */
-export async function updateWordSrs(
-  id: string,
-  srs: VocabSrs,
-): Promise<ActionResult> {
+/**
+ * Save an answer from Review. `afterAnswer` decides the word's stage. The word is
+ * read and written in one step, so two devices can't count the same day twice.
+ */
+async function saveAnswer(id: string, gotIt: boolean, srs?: VocabSrs): Promise<ActionResult> {
   if (!isFirebaseConfigured()) {
     return { ok: false, error: "Connect Firebase to save review progress." };
   }
   const user = await getUser();
   if (!user) return { ok: false, error: "You must be signed in to save progress." };
 
-  const status = srsToStatus(srs.interval, srs.repetitions);
-
   try {
-    const ref = adminDb().collection("vocab_words").doc(id);
-    const snap = await ref.get();
-    if (!snap.exists || snap.data()?.userId !== user.uid) {
-      return { ok: false, error: "Word not found." };
-    }
-    await ref.update({ srs, status });
+    const db = adminDb();
+    const ref = db.collection("vocab_words").doc(id);
+    const found = await db.runTransaction(async (tx) => {
+      const data = (await tx.get(ref)).data();
+      if (!data || data.userId !== user.uid) return false;
+      const next = afterAnswer(
+        { status: data.status, gotItCount: data.gotItCount ?? 0, gotItDay: data.gotItDay ?? null },
+        gotIt,
+        // The same UTC day as the streak.
+        new Date().toISOString().slice(0, 10),
+      );
+      tx.update(ref, {
+        status: next.status,
+        gotItCount: next.gotItCount,
+        gotItDay: next.gotItDay ?? FieldValue.delete(),
+        ...(srs && { srs }),
+      });
+      return true;
+    });
+    if (!found) return { ok: false, error: "Word not found." };
     revalidatePath("/");
     revalidatePath("/words");
     revalidatePath("/review");
@@ -254,6 +267,16 @@ export async function updateWordSrs(
   } catch {
     return { ok: false, error: "Could not save review progress." };
   }
+}
+
+/** Save "Got it" or "Still learning" from a Classic or Reverse session. */
+export async function answerWord(id: string, gotIt: boolean): Promise<ActionResult> {
+  return saveAnswer(id, gotIt === true);
+}
+
+/** Save an Anki rating and when the card comes back. "Again" is a wrong answer, the other ratings are right. */
+export async function rateWord(id: string, rating: SrsRating, srs: VocabSrs): Promise<ActionResult> {
+  return saveAnswer(id, rating !== "again", srs);
 }
 
 /** Remove a saved word. */

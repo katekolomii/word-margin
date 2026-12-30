@@ -113,13 +113,26 @@ created automatically for the new user.
 With emulators, the reset link is printed in the Auth emulator terminal/logs
 instead of being emailed.
 
+## Delete old quizzes automatically
+
+Quizzes in `ai_response_cache` stop being used 24 hours after they are made. A TTL
+policy on `expiresAt` deletes them, usually within another 24 hours. It needs
+billing turned on (the Blaze plan).
+
+Google Cloud console → Firestore → the database → **Time-to-live** → **Create
+policy**: collection group `ai_response_cache`, timestamp field `expiresAt`.
+
+Quizzes saved before `expiresAt` became a timestamp are not deleted by the policy.
+Delete the `ai_response_cache` collection once; the app makes it again.
+
 ## Data model
 
 | Collection | Doc id | Fields |
 |---|---|---|
 | `profiles` | `<uid>` | `name`, `level`, `createdAt` |
 | `learning_stats` | `<uid>` | `totalTasks`, `totalMinutes`, `weeklyGoalMinutes`, `currentStreak`, `updatedAt` |
-| `vocab_words` | auto | `userId`, `word`, `pos`, `definition`, `status`, `level`, `createdAt` |
+| `vocab_words` | auto | `userId`, `word`, `pos`, `definition`, `status`, `level`, `language`, `phonetic`?, `example`?, `tags`, `srs`, `gotItCount`?, `gotItDay`?, `createdAt` |
+| `ai_response_cache` | hash of the prompt | `value` (a quiz), `expiresAt` (timestamp, 24 hours after it was made) |
 | `planner_activities` | auto | `userId`, `section`, `dayOfWeek`, `weekStart`, `createdAt` |
 | `planner_targets` | `<uid>_<section>` | `userId`, `section`, `target` |
 | `planner_weeks` | `<uid>_<weekStart>` | `userId`, `weekStart`, `notes`, `updatedAt` |

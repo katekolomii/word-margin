@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { setWordStatus, updateWordSrs, type ActionResult } from "@/app/(app)/_actions/vocab";
+import { answerWord, rateWord, type ActionResult } from "@/app/(app)/_actions/vocab";
 import { Button, ButtonLink } from "@/components/skills/Button";
 import { BlankNotebook } from "@/components/ui/BlankNotebook";
 import { Notice } from "@/components/ui/Notice";
@@ -136,23 +136,23 @@ function PracticeSession({
   onAgain,
 }: SessionProps & { deck: VocabWord[]; mode: "classic" | "reverse" }) {
   const [index, setIndex] = useState(0);
-  const [known, setKnown] = useState(0);
+  const [gotIt, setGotIt] = useState(0);
   const { answer, error, pending } = useAnswer();
   const card = deck[index];
 
   if (!card) {
     return (
       <SessionComplete onExit={onExit} onAgain={onAgain}>
-        You reviewed {cards(deck.length)}: {known} known, {deck.length - known} still learning.
+        You reviewed {cards(deck.length)}: {gotIt} got it, {deck.length - gotIt} still learning.
       </SessionComplete>
     );
   }
 
-  const rate = (status: "mastered" | "reviewing") =>
+  const rate = (right: boolean) =>
     answer(
-      () => setWordStatus(card.id, status),
+      () => answerWord(card.id, right),
       () => {
-        if (status === "mastered") setKnown((n) => n + 1);
+        if (right) setGotIt((n) => n + 1);
         setIndex((i) => i + 1);
       },
     );
@@ -161,10 +161,10 @@ function PracticeSession({
     <SessionFrame mode={mode} done={index} total={deck.length} error={error} onExit={onExit}>
       <Flashcard key={index} word={card} reverse={mode === "reverse"} />
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <Button variant="outline" disabled={pending} onClick={() => rate("reviewing")}>
+        <Button variant="outline" disabled={pending} onClick={() => rate(false)}>
           Still learning
         </Button>
-        <Button disabled={pending} onClick={() => rate("mastered")}>
+        <Button disabled={pending} onClick={() => rate(true)}>
           Got it
         </Button>
       </div>
@@ -199,7 +199,7 @@ function AnkiSession({ deck, onExit, onAgain }: SessionProps & { deck: QueueItem
   function rate(rating: SrsRating) {
     const srs = nextSrs(current.srs, rating);
     answer(
-      () => updateWordSrs(current.word.id, srs),
+      () => rateWord(current.word.id, rating, srs),
       () => {
         setStats((s) => ({ ...s, [rating]: s[rating] + 1 }));
         // "Again" puts the card at the end of this session.

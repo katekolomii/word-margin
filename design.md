@@ -95,7 +95,7 @@ The accent covers a few percent of a screen. Six planner sections do not get six
 - Links are the reverse: burgundy text, bold, no underline. So a line always means "saved word" and burgundy text always means "goes somewhere".
 - Only saved words get a line. The app doesn't suggest words.
 - Pass `labelled` when the stage is written beside the word, so it isn't read twice.
-- Stages come from the data: new, reviewing, mastered. "Mark as reviewing" in a word's note moves a new word on.
+- Stages come from the data: new, reviewing, mastered. "Mark as reviewing" in a word's note moves a new word on. In Review, right answers on three different days make a word mastered, and a wrong one starts the count again (`lib/flashcards/stage.ts`).
 
 ## Components
 

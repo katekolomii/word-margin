@@ -71,9 +71,3 @@ export function ratingLabel(rating: SrsRating, srs: CardSrs): string {
   if (preview.interval === 1) return "1 day";
   return `${preview.interval} days`;
 }
-
-export function srsToStatus(interval: number, repetitions: number): "new" | "reviewing" | "mastered" {
-  if (interval >= 21 && repetitions >= 3) return "mastered";
-  if (repetitions === 0) return "new";
-  return "reviewing";
-}

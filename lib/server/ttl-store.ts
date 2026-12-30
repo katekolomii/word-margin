@@ -1,7 +1,14 @@
 import "server-only";
+import { Timestamp } from "firebase-admin/firestore";
 import { adminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 
 type Stored<T> = { value: T; expiresAt: number };
+
+/**
+ * In Firestore `expiresAt` is a Timestamp: automatic deletion (a TTL policy)
+ * ignores any other type. Entries written before that hold a number.
+ */
+type StoredDoc<T> = { value: T; expiresAt: Timestamp | number };
 
 const memory = new Map<string, Stored<unknown>>();
 
@@ -23,10 +30,14 @@ export async function getTtlEntry<T>(collection: string, id: string): Promise<T 
   try {
     const snap = await adminDb().collection(collection).doc(id).get();
     if (!snap.exists) return null;
-    const data = snap.data() as Stored<T>;
-    if (!data || data.expiresAt <= Date.now()) return null;
-    memory.set(key, data);
-    return data.value;
+    const { value, expiresAt } = snap.data() as StoredDoc<T>;
+    const entry: Stored<T> = {
+      value,
+      expiresAt: typeof expiresAt === "number" ? expiresAt : expiresAt.toMillis(),
+    };
+    if (entry.expiresAt <= Date.now()) return null;
+    memory.set(key, entry);
+    return value;
   } catch {
     return null;
   }
@@ -45,7 +56,8 @@ export async function setTtlEntry<T>(
   if (!isFirebaseConfigured()) return;
 
   try {
-    await adminDb().collection(collection).doc(id).set(entry);
+    const doc: StoredDoc<T> = { value, expiresAt: Timestamp.fromMillis(entry.expiresAt) };
+    await adminDb().collection(collection).doc(id).set(doc);
   } catch {
     /* memory cache still helps within this instance */
   }
